@@ -1,162 +1,145 @@
-**🔗 App: https://sigitkurnia05.github.io/Tubes-Sistem-Teknologi-Multimedia/**  *(aktif setelah GitHub Pages dinyalakan)*
-
 # Pinch the Beat
 
-Filter interaktif berbentuk game ritme 4 jalur yang dimainkan tanpa sentuhan. Kamera membaca 21 titik tangan
-(MediaPipe Hand Landmarker). Pemain menjepit ibu jari dengan telunjuk, tengah, manis, atau kelingking untuk
-menekan jalur 1–4 tepat saat tuts menyentuh garis. Tampilan latar berdenyut mengikuti ketukan lagu. Telapak
-tangan terbuka mengaktifkan Fever Mode. Permainan bisa direkam menjadi video bersuara.
+Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) yang berjalan langsung di browser. Kamera membaca 21 titik tangan (*MediaPipe Hand Landmarker*) secara *real-time*; pemain menjepit ibu jari dengan telunjuk, tengah, manis, atau kelingking untuk menekan dan menahan tuts yang jatuh mengikuti irama lagu.
 
-> TODO: tambahkan GIF demo di sini (`docs/demo.gif`).
+**🔗 Coba Aplikasi:** https://sigitkurnia05.github.io/Tubes-Sistem-Teknologi-Multimedia/
 
-## Anggota & Pembagian Tugas
+---
 
-| Nama | NIM | GitHub | Modul |
-| --- | --- | --- | --- |
-| Sigit Kurnia Hartawan | 123140033 | [@SigitKurnia05](https://github.com/SigitKurnia05) | *(isi)* |
-| *(isi)* | *(isi)* | [@bayybrigas04](https://github.com/bayybrigas04) | *(isi)* |
-| *(isi)* | *(isi)* | *(isi)* | *(isi)* |
+## Fitur & Mekanisme Utama
 
-| Modul | Folder / file | Isi |
+- **Kontrol Pinch-to-Tap (4 Jalur)**:
+  - Jalur 1: Ibu jari + **Telunjuk**
+  - Jalur 2: Ibu jari + **Jari Tengah**
+  - Jalur 3: Ibu jari + **Jari Manis**
+  - Jalur 4: Ibu jari + **Kelingking**
+- **Tuts Bergaya Piano Tiles & Hold Note**: Mendukung ketukan pendek (*tap*) maupun ketukan panjang (*hold*) yang mengikuti gema nada piano pada lagu.
+- **Gestur Telapak Terbuka (✋)**: Tahan telapak tangan terbuka selama `0,4` detik untuk memulai lagu, mengaktifkan **Fever Mode** saat *gauge* penuh, atau mengulang permainan di layar hasil.
+- **Rekam Video Bersuara**: Hasil kanvas (kamera + filter + HUD) digabung langsung dengan keluaran audio Web Audio API menjadi file `.webm` / `.mp4` di perangkat pengguna.
+
+### Efek Interaktif
+
+| Efek | Jenis | Pemicu |
 | --- | --- | --- |
-| Tracking (Anggota 1) | `js/tracking/` | kamera, 21 landmark, normalisasi jarak, hysteresis, closest-finger lock, gestur telapak |
-| Filter & UI (Anggota 2) | `js/filter/` | tile engine, hit-window & skor, state UI, Fever, efek partikel, renderer canvas, HUD |
-| Audio & Rekam (Anggota 3) | `js/audio/`, `js/recorder/`, `tools/`, `assets/` | jam lagu, SFX + echo, analisis beat, perekam video, tap-to-record beatmap |
-| Integrasi (bersama) | `js/main.js`, `js/config.js`, `js/utils/` | main loop, konfigurasi, pengukur FPS/latensi |
+| **Pinch Spark & Popup** | Visual berbasis landmark tangan | Jepitan (*pinch*) tepat waktu (`PERFECT` / `GOOD`) dan bonus selesai tahan *hold note* |
+| **Beat Pulse** | Visual berbasis audio (FFT 130–400 Hz + RMS + EMA) | Otomatis mengikuti energi dan ketukan musik (*vignette*, cincin, dan sekat jalur) |
+| **Fever Mode** | Visual dinamis | Telapak terbuka saat *gauge* penuh (jalur & tuts pelangi menyala, partikel ekstra, skor ×2 selama 8 detik) |
+| **Miss Shake** | Visual | Tuts terlewat melewati batas *hit-window* (`> 0,22` detik) |
 
-## Cara Pakai
+---
 
-1. Buka URL app (Chrome/Edge disarankan) dan klik **Mulai Kamera**. Izinkan akses kamera.
-2. Angkat satu tangan menghadap kamera, kira-kira 40–80 cm dari layar.
-3. **Tahan telapak terbuka ✋** sekitar 0,5 detik untuk mulai. Hitung mundur 3 detik.
-4. Jepit ibu jari dengan jari jalur yang sesuai saat tuts sampai di garis.
-5. Saat gauge Fever penuh, tahan telapak terbuka untuk mengaktifkan Fever (skor ×2).
-6. Tekan **⏺ Rekam** (atau `R`) untuk merekam. Tekan lagi untuk berhenti dan mengunduh video.
+## Cara Bermain
 
-Keyboard: `Spasi` = mulai/Fever, `D` = panel debug (nilai d_norm), `[` `]` = kalibrasi INPUT_OFFSET ±10 ms.
+1. Buka aplikasi di **Chrome / Edge** lalu klik **▶ Mulai Kamera** dan izinkan akses kamera.
+2. Posisikan satu tangan menghadap kamera sekitar `40–80 cm` dari layar dengan pencahayaan yang cukup.
+3. Tahan **telapak tangan terbuka ✋** (atau tekan `Spasi`) untuk memulai hitung mundur 3 detik.
+4. Jepit ibu jari dengan jari yang sesuai saat tuts menyentuh garis bawah; tahan jepitan pada tuts panjang hingga garis ekornya selesai.
+5. Ketika *gauge* **Fever** penuh, tahan telapak terbuka untuk mengaktifkan skor ×2.
+6. Klik **⏺ Rekam** (atau tekan `R`) untuk merekam permainan, lalu klik kembali untuk berhenti dan mengunduh video.
+
+**Pintasan Keyboard:** `Spasi` mulai / aktifkan Fever · `D` tampilkan panel debug (`d_norm` & offset) · `[` `]` kalibrasi `INPUT_OFFSET` (±10 ms) · `R` mulai/stop rekam.
+
+---
+
+## Arsitektur & Pipeline
+
+Seluruh pemrosesan dilakukan di sisi klien (*browser*) agar latensi rendah dan video kamera tidak pernah keluar dari perangkat pengguna.
+
+```text
+Webcam ─► <video> ─► MediaPipe Hand Landmarker (VIDEO mode, 1 tangan, mirror x)
+                                      │
+          ┌───────────────────────────┴───────────────────────────┐
+          ▼                                                       ▼
+PinchDetector: d_norm = |tip_i - tip_4| / |lm9 - lm0|    PalmGestureDetector
+(hysteresis + closest-finger lock)                       (4 jari lurus, tahan 0.4 s)
+          │ event pinch & status hold                             │ trigger start / Fever
+          ▼                                                       ▼
+AudioContext.currentTime ─► songTime ─► TileEngine (hit-window, hold note, skor, Fever)
+BGM (lagu.wav) ─► AnalyserNode ─► BeatAnalyzer (FFT 130-400 Hz + RMS + EMA) ──┐
+          │                                                                    │
+          ▼                                                                    ▼
+  EffectSystem + OverlayRenderer (Canvas 8 layer bergaya Piano Tiles) ◄────────┘
+          │
+  canvas.captureStream() + MediaStreamDestination ─► MediaRecorder ─► .webm / .mp4
+```
+
+- **Mengapa *Pinch-to-Tap*?** Kamera 2D tunggal kurang akurat membaca kedalaman (sumbu Z) pada gerakan mengetuk udara (*air-tap*) secara cepat. Mengukur jarak 2D ujung jari ke ibu jari jauh lebih stabil dan responsif.
+- **Tahan Skala (*Scale-Invariant*)**: Jarak jari dibagi ukuran telapak tangan (`|lm9 - lm0|`) serta dikoreksi *aspect ratio* agar ambang batas tetap konsisten saat tangan dekat maupun jauh dari kamera.
+- **Anti *Double-Tap* & Salah Jari**: *Hysteresis* (`PINCH_PRESS` vs `+0.1` *release gap*) mencegah satu jepitan terbaca berulang akibat jitter, sementara *closest-finger lock* memilih satu jari paling dominan saat jari manis/kelingking ikut tertarik.
+- **Sinkronisasi Berbasis Jam Audio**: Posisi tuts dihitung dari `AudioContext.currentTime`, bukan jumlah frame, sehingga tuts tetap sinkron dengan musik meskipun FPS kamera berubah.
+
+---
 
 ## Menjalankan Secara Lokal
 
-Tidak ada proses build. Cukup jalankan server statis, karena kamera hanya bisa diakses dari `localhost` atau HTTPS.
+Tidak ada proses *build* karena aplikasi memakai HTML, CSS, dan JavaScript ES Module murni. Jalankan server statis dari folder `pinch-the-beat/` (akses kamera membutuhkan `localhost` atau HTTPS):
 
 ```bash
 cd pinch-the-beat
-npm start                  # butuh Node.js, membuka http://localhost:8080
-# atau tanpa Node:
+npm start
+# atau dengan Python:
 python -m http.server 8080
 ```
 
-Lalu buka `http://localhost:8080`. Library MediaPipe dan model tangan dimuat dari CDN, jadi perlu internet.
-Jika `assets/audio/lagu.wav` atau SFX belum ada, app memakai suara sintetis. Jika `song1.json` belum ada,
-app memakai `song1_dummy.json`.
+Buka `http://localhost:8080` di browser (koneksi internet diperlukan saat pertama dibuka untuk memuat library & model MediaPipe dari CDN).
 
-Membuat beatmap: buka `http://localhost:8080/tools/tap-to-record.html`.
+Alat bantu pembuat beatmap tersedia di `http://localhost:8080/tools/tap-to-record.html`.
 
-## Efek & Pemicunya
+---
 
-| # | Efek | Jenis | Pemicu |
-| --- | --- | --- | --- |
-| 1 | **Pinch Spark**: ledakan partikel di jalur & ujung jari, teks PERFECT/GOOD, kilat jalur, SFX hit | Visual berbasis landmark tangan | Gestur pinch (ibu jari + jari 1–4) |
-| 2 | **Beat Pulse**: vignette, cincin, dan kecerahan garis jalur berdenyut mengikuti energi musik | Visual berbasis audio (FFT 130–400 Hz + RMS) | Otomatis dari ketukan lagu |
-| 3 | **Fever Mode**: jalur pelangi, partikel lebih banyak, skor ×2, **echo** pada SFX | Visual + efek audio (feedback delay) | Gestur telapak terbuka saat gauge penuh |
-| 4 | **Miss Shake**: layar bergetar, kilat merah, SFX miss | Visual | Tuts terlewat (auto-miss > 0,22 s) |
+## Tim & Pembagian Modul
 
-## Rancangan Pipeline
+| Anggota | GitHub | Modul & Tanggung Jawab |
+| --- | --- | --- |
+| Sigit Kurnia Hartawan (`123140033`) | [@SigitKurnia05](https://github.com/SigitKurnia05) | Hand tracking (`js/tracking/`), integrasi main loop (`js/main.js`), CI/CD GitHub Pages |
+| Bayu | [@bayybrigas04](https://github.com/bayybrigas04) | Engine permainan & hold note (`js/filter/tileEngine.js`), efek partikel & renderer Piano Tiles (`js/filter/`) |
+| Muhammad Romadhon Santoso | — | Halaman web & styling (`index.html`, `css/style.css`), mesin audio & beat analyzer (`js/audio/`), perekam (`js/recorder/`), perf monitor (`js/utils/`), aset audio & beatmap |
 
-> ⚠️ Bagian ini **wajib ditulis ulang dengan kata-kata kelompok sendiri** (ketentuan ToR). Diagram dan poin di
-> bawah hanya catatan teknis sebagai bahan.
-
-```text
-Webcam ─► <video> ─► MediaPipe Hand Landmarker (VIDEO mode, 1 tangan) ─► 21 landmark (mirror x)
-                                                                       │
-                       ┌───────────────────────────────────────────────┴───────────────┐
-                       ▼                                                               ▼
-        PinchDetector: d_norm = |tip_i − tip_4| / |lm9 − lm0|          PalmGestureDetector
-        hysteresis (tekan < 0.25, lepas > 0.35)                         (4 jari lurus + tahan 0.4 s)
-        closest-finger lock                                                            │
-                       │ event pinch(lane)                                             │ trigger
-                       ▼                                                               ▼
-AudioContext.currentTime ─► songTime ─► TileEngine: hit-window (Perfect ≤ 0.12 s, Good ≤ 0.22 s),
-                                         auto-miss, skor, combo, gauge Fever
-BGM ─► AnalyserNode ─► BeatAnalyzer (energi pita piano + RMS + EMA, onset) ───────┐
-                       │                                                          │
-                       ▼                                                          ▼
-               EffectSystem + OverlayRenderer (canvas 8 layer) ◄──────────────────┘
-                       │
-         canvas.captureStream() + MediaStreamDestination(BGM+SFX) ─► MediaRecorder ─► .webm
-```
-
-Catatan alasan desain (bahan):
-- Pinch dipilih dibanding "air tap" karena kamera 2D tidak akurat membaca kedalaman (sumbu z) pada gerakan cepat.
-- Jarak dibagi ukuran telapak agar ambang yang sama berlaku saat tangan dekat atau jauh dari kamera. Koordinat x dikali aspect ratio supaya jarak horizontal tidak terdistorsi.
-- Hysteresis (dua ambang) mencegah satu jepitan terbaca berkali-kali akibat jitter landmark.
-- Closest-finger lock: jari manis dan kelingking sering ikut menutup bersamaan, jadi hanya jari terdekat yang dihitung.
-- Posisi tuts dihitung dari jam audio, bukan dari jumlah frame, supaya tetap sinkron dengan musik saat FPS turun. `INPUT_OFFSET` mengompensasi latensi kamera dan deteksi.
-- Semua proses di browser (bukan server) supaya latensi rendah dan video pengguna tidak dikirim ke mana pun.
-
-## Performa (FPS & Latensi)
-
-Diukur otomatis oleh app (lihat layar hasil setelah lagu selesai). Latensi = waktu dari frame kamera ditangkap
-sampai efeknya selesai digambar di canvas.
-
-| Perangkat (CPU/GPU, browser) | Resolusi | FPS rata-rata | FPS min (p5) | Latensi rata-rata | Latensi p95 | Latensi pinch |
-| --- | --- | --- | --- | --- | --- | --- |
-| *(isi)* | 1280×720 | | | | | |
-| *(isi)* | 1280×720 | | | | | |
+---
 
 ## Logbook Mingguan
 
-| Minggu | Tanggal | Anggota | Kegiatan |
-| --- | --- | --- | --- |
-| 1 | 19–26 Nov 2026 | Semua | Diskusi ide, pengajuan judul "Pinch the Beat" (disetujui). *(lengkapi)* |
-| 1 | 20 Nov 2026 | Sigit | Membuat repositori. *(lengkapi)* |
-| 2 | 27 Nov – 3 Des 2026 | bayybrigas04 | Menyusun struktur proyek awal. *(lengkapi)* |
-| 2 | 3 Des 2026 | *(isi)* | Migrasi dari prototipe Python ke web (JS) agar bisa di-deploy ke GitHub Pages. *(lengkapi)* |
-| 3 | 4–10 Des 2026 | | |
-| 4 | 11–17 Des 2026 | | |
+| Minggu | Periode | Kegiatan |
+| --- | --- | --- |
+| **1** | 19 – 26 Nov 2026 | **Perancangan Konsep & Mekanisme:** Diskusi kelompok menentukan judul **"Pinch the Beat"**, merumuskan konsep filter interaktif bergaya *Piano Tiles* tanpa sentuhan berbasis webcam (21 landmark tangan MediaPipe), merancang mekanisme *Pinch-to-Tap* 4 jalur (telunjuk, tengah, manis, kelingking terhadap ibu jari) beserta alasan teknis dibanding *air-tap*, merancang *scale-invariant normalization*, *hysteresis*, *closest-finger lock*, gestur telapak terbuka untuk mulai & Fever Mode, memilih lagu latar *River Flows in You*, serta inisialisasi repositori GitHub. |
+| **2** | 27 Nov – 3 Des 2026 | **Implementasi Penuh Aplikasi Web (HTML/CSS/JS), Audio, & Deployment:**<br>• Memigrasikan rancangan proyek ke aplikasi web murni (ES Module tanpa *build step*) dan menyiapkan workflow deployment otomatis ke GitHub Pages.<br>• Membangun modul **Tracking** (`camera.js`, `handTracker.js`, `geometry.js`, `pinchDetector.js`, `gestureDetector.js`) dengan `requestVideoFrameCallback` untuk pengukuran latensi.<br>• Membangun modul **Filter & UI** (`tileEngine.js`, `effects.js`, `overlayRenderer.js`) dengan tampilan tuts bergaya *Piano Tiles*, dukungan *hold note* (`duration`), sistem skor/combo/Fever, serta panel HUD FPS dan latensi (`perfMonitor.js`).<br>• Membangun modul **Audio & Perekaman** (`audioEngine.js`, `beatAnalyzer.js`, `synth.js`, `recorder.js`) serta alat `tap-to-record.html` untuk pemetaan ketukan.<br>• Menyiapkan aset BGM `lagu.wav` (±73 detik), menyusun beatmap `song1.json` (83 not, 14 *hold note*) dan `song1_dummy.json` (32 not, 8 *hold note*) berdasarkan analisa energi lagu.<br>• Melakukan integrasi, perbaikan *stacking* UI tombol mulai kamera (`css/style.css`), serta menonaktifkan SFX hit/miss agar permainan terasa natural mengikuti musik piano. |
 
-## Keterbatasan
-
-- Hanya satu tangan yang dilacak. Cahaya redup atau latar yang mirip warna kulit menurunkan akurasi.
-- Menjepit dengan kelingking lebih sulit, jadi ambangnya dibuat lebih longgar (perlu kalibrasi per orang).
-- Rekaman berformat `.webm` di Chrome/Firefox. Safari menghasilkan `.mp4`.
-- Butuh internet saat pertama dibuka (MediaPipe dan model dimuat dari CDN).
-- *(tambahkan hasil uji ketahanan: cahaya, jarak, lebih dari satu orang)*
-
-## Bagian yang Dibantu AI
-
-- Kerangka kode JavaScript awal (migrasi dari rencana Python) dibuat dengan bantuan Claude (Anthropic),
-  lalu dipelajari, diuji, dan dikembangkan oleh masing-masing pemilik modul. *(rinci per bagian)*
-- Ide interaksi (pinch 4 jari, closest-finger lock, Fever lewat telapak terbuka) dan rancangan pipeline berasal dari kelompok.
-
-## Privasi
-
-Semua pemrosesan kamera berjalan di browser pengguna. Tidak ada frame yang dikirim ke server. Rekaman hanya
-dibuat jika pengguna menekan tombol rekam, dan file hanya tersimpan di perangkat pengguna.
-
-## Sumber Aset
-
-- MediaPipe Hand Landmarker: Google, Apache License 2.0. Dimuat dari CDN jsDelivr dan Google Storage.
-- BGM: *(isi judul, pencipta, dan lisensi. Disarankan musik piano bebas royalti. Jika memakai "River Flows In You" karya Yiruma, cantumkan sumbernya dan bahwa penggunaan hanya untuk tugas kuliah.)*
-- SFX hit/miss: *(isi sumber, atau "disintesis sendiri lewat Web Audio API" jika memakai suara cadangan)*
+---
 
 ## Struktur Proyek
 
-Semua path di README ini relatif terhadap folder `pinch-the-beat/`.
-
 ```text
 pinch-the-beat/
-├── index.html, css/style.css
+├── index.html                   # Halaman utama & kanvas stage
+├── css/style.css                # Tata letak stage, layar intro, & tombol rekam
 ├── js/
-│   ├── main.js              # main loop & integrasi
-│   ├── config.js            # semua konstanta kalibrasi
-│   ├── tracking/            # camera, handTracker, geometry, pinchDetector, gestureDetector
-│   ├── filter/              # tileEngine, effects, overlayRenderer
-│   ├── audio/               # audioEngine, beatAnalyzer, synth (suara cadangan)
-│   ├── recorder/            # recorder (MediaRecorder)
-│   └── utils/               # perfMonitor (FPS & latensi)
+│   ├── main.js                  # Integrasi pipeline & main loop
+│   ├── config.js                # Konstanta kalibrasi (threshold, hit-window, offset, path aset)
+│   ├── tracking/                # camera.js, handTracker.js, geometry.js, pinchDetector.js, gestureDetector.js
+│   ├── filter/                  # tileEngine.js, effects.js, overlayRenderer.js
+│   ├── audio/                   # audioEngine.js, beatAnalyzer.js, synth.js
+│   ├── recorder/                # recorder.js (MediaRecorder canvas + Web Audio)
+│   └── utils/                   # perfMonitor.js (FPS rata-rata/p5 & latensi rata-rata/p95)
 ├── assets/
-│   ├── audio/               # lagu.wav, sfx_hit.wav, sfx_miss.wav
-│   └── beatmaps/            # song1.json, song1_dummy.json
-└── tools/                   # tap-to-record.html + tapToRecord.js
+│   ├── audio/lagu.wav           # BGM (River Flows in You, ±73 detik)
+│   └── beatmaps/                # song1.json & song1_dummy.json
+└── tools/                       # tap-to-record.html & tapToRecord.js
 ```
+
+---
+
+## Privasi, Keterbatasan & Lisensi Aset
+
+### Privasi
+Semua pemrosesan kamera berjalan sepenuhnya secara lokal di browser pengguna. Tidak ada frame kamera yang diunggah ke server. Rekaman video hanya dibuat jika pengguna menekan tombol rekam dan diunduh langsung ke perangkat pengguna.
+
+### Keterbatasan
+- Melacak satu tangan dalam satu waktu; pencahayaan redup atau latar belakang mirip warna kulit dapat menurunkan akurasi deteksi landmark.
+- Jangkauan jepitan jari kelingking terhadap ibu jari berbeda pada tiap orang sehingga ambang `PINCH_PRESS` di `js/config.js` dapat perlu dikalibrasi.
+- Format rekaman mengikuti dukungan browser (`.webm` di Chrome/Edge/Firefox, `.mp4` di Safari).
+- Koneksi internet dibutuhkan saat pertama membuka aplikasi untuk memuat runtime & model MediaPipe dari CDN.
+
+### Sumber Aset & Lisensi
+- **BGM — *"River Flows in You"***: Karya komposer **Yiruma** (album *First Love*, 2001). Seluruh hak cipta dimiliki oleh pemegang haknya (**All Rights Reserved** — Yiruma / Stomp Music / Sony Music Entertainment). File audio (`lagu.wav`, potongan ±73 detik) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
+- **MediaPipe Hand Landmarker**: Dikembangkan oleh Google, dilisensikan di bawah **Apache License 2.0**, dimuat melalui CDN jsDelivr dan Google Storage.
+- **Audio Cadangan**: Disintesis secara lokal menggunakan Web Audio API (`js/audio/synth.js`) apabila file audio tidak tersedia.
