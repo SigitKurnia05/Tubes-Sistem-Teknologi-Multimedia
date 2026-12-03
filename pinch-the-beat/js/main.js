@@ -75,7 +75,7 @@ async function boot() {
     const notes = await loadBeatmap();
     await Promise.all([
       tracker.init(),
-      audio.loadAssets({ bgmUrl: cfg.BGM_URL, hitUrl: cfg.SFX_HIT_URL, missUrl: cfg.SFX_MISS_URL, notes }),
+      audio.loadAssets({ bgmUrl: cfg.BGM_URL, notes }),
     ]);
     el.intro.hidden = true;
     el.recBtn.hidden = false;
@@ -139,7 +139,7 @@ function run({ audio, tracker, notes }) {
   };
 
   /**
-   * Terjemahkan hasil pinch menjadi efek visual + suara.
+   * Terjemahkan hasil pinch menjadi efek visual.
    * @param {number} lane
    * @param {number} songTime
    */
@@ -150,7 +150,6 @@ function run({ audio, tracker, notes }) {
     const res = engine.handlePress(lane, songTime);
     const fever = engine.isFever(songTime);
     if (res?.type === "hit") {
-      audio.playSfx("hit");
       const color = res.judgement === "PERFECT" ? "#ffd43b" : "#74c0fc";
       // EFEK GESTUR "Pinch Spark": ledakan di ujung jari dan di kotak jalur.
       effects.burst(cx, renderer.hitY, fever ? `hsl(${Math.random() * 360} 95% 65%)` : cfg.LANE_COLORS[lane], fever ? 48 : 28);
@@ -164,8 +163,10 @@ function run({ audio, tracker, notes }) {
   };
 
   window.addEventListener("keydown", (e) => {
-    if (e.code === "Space") manualTrigger = true;
-    else if (e.key === "d" || e.key === "D") debug = !debug;
+    if (e.code === "Space") {
+      e.preventDefault();
+      manualTrigger = true;
+    } else if (e.key === "d" || e.key === "D") debug = !debug;
     else if (e.key === "[") cfg.INPUT_OFFSET = Math.max(-0.3, cfg.INPUT_OFFSET - 0.01);
     else if (e.key === "]") cfg.INPUT_OFFSET = Math.min(0.5, cfg.INPUT_OFFSET + 0.01);
     else if (e.key === "r" || e.key === "R") el.recBtn.click();
@@ -213,7 +214,6 @@ function run({ audio, tracker, notes }) {
 
     // 4) Logika permainan + auto-miss.
     for (const ev of engine.update(songTime, audio.duration)) {
-      audio.playSfx("miss");
       effects.miss();
       effects.flash(ev.lane, "#ff0000", 0.8);
       const { x, w } = renderer.laneRect(ev.lane);

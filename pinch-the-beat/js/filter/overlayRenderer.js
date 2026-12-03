@@ -147,74 +147,152 @@ export class OverlayRenderer {
     }
   }
 
-  /** Layer 3: empat jalur; kecerahan tepi ikut energi beat. */
+  /** Layer 3: empat jalur bergaya Piano Tiles dengan sekat garis putih tipis. */
   drawLanes(f, t) {
     const { ctx, H } = this;
     for (let i = 0; i < 4; i++) {
       const { x, w } = this.laneRect(i);
       const color = this.laneColor(i, f.fever, t);
+      const flashing = this.effects.laneFlash[i] > 0;
       ctx.save();
-      ctx.globalAlpha = 0.1 + f.beat.energy * 0.12 + this.effects.laneFlash[i] * 0.35;
-      ctx.fillStyle = this.effects.laneFlash[i] > 0 ? this.effects.laneFlashColor[i] : color;
+      ctx.globalAlpha = 0.08 + f.beat.energy * 0.08 + this.effects.laneFlash[i] * 0.35;
+      ctx.fillStyle = flashing ? this.effects.laneFlashColor[i] : f.fever ? color : "#74c0fc";
       ctx.fillRect(x, 0, w, H);
       ctx.restore();
-      ctx.save();
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.35 + f.beat.energy * 0.5;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 8 + f.beat.energy * 30;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, -2, w, H + 4);
-      ctx.restore();
     }
+
+    // Garis pemisah vertikal antar jalur (5 garis tepi untuk 4 kolom).
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.shadowColor = "rgba(165, 216, 255, 0.8)";
+    ctx.shadowBlur = 4 + f.beat.energy * 14;
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i <= 4; i++) {
+      const lx = i < 4 ? this.laneRect(i).x : this.laneRect(3).x + this.laneRect(3).w;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, H);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
-  /** Layer 4: tuts jatuh. Posisi y dihitung dari selisih waktu not terhadap jam lagu. */
+  /** Layer 4: tuts jatuh bergaya Piano Tiles (blok tinggi mengilap). */
   drawTiles(f, t) {
     if (f.engine.state === STATE.START || f.engine.state === STATE.RESULT) return;
     const { ctx } = this;
-    const tileH = this.H * 0.07;
+    const tileH = this.H * 0.21;
     for (const n of f.engine.visibleNotes(f.songTime)) {
       // y = hitY saat dt = 0; y = 0 saat dt = LOOKAHEAD.
       const dt = n.time - f.songTime;
       const y = this.hitY - (dt / this.cfg.LOOKAHEAD_SEC) * this.hitY;
       const { x, w } = this.laneRect(n.lane);
+      const tx = x + 2;
+      const tw = w - 4;
+      const ty = y - tileH / 2;
       const color = this.laneColor(n.lane, f.fever, t);
+
       ctx.save();
+      // Badan tuts: hitam mengilap bergradasi biru gelap (atau warna terang saat Fever).
+      const grad = ctx.createLinearGradient(0, ty, 0, ty + tileH);
+      if (f.fever) {
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.18, color);
+        grad.addColorStop(1, "#1864ab");
+      } else {
+        grad.addColorStop(0, "#0e3a6d");
+        grad.addColorStop(0.38, "#070b14");
+        grad.addColorStop(1, "#020307");
+      }
+      ctx.fillStyle = grad;
+      roundRect(ctx, tx, ty, tw, tileH, 4);
+      ctx.fill();
+
+      // Kilau lengkung di bagian atas tuts seperti Piano Tiles.
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = f.fever ? "rgba(255, 255, 255, 0.28)" : "rgba(130, 200, 255, 0.14)";
+      ctx.beginPath();
+      ctx.ellipse(tx + tw / 2, ty + tileH * 0.24, tw * 0.65, tileH * 0.22, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Garis aksen warna jalur tipis di tepi bawah tuts agar jalur tetap mudah dibaca.
       ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 18;
-      roundRect(ctx, x + 6, y - tileH / 2, w - 12, tileH, 10);
-      ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.35)";
-      roundRect(ctx, x + 12, y - tileH / 2 + 5, w - 24, tileH * 0.3, 6);
-      ctx.fill();
+      ctx.fillRect(tx, ty + tileH - 4, tw, 4);
+      ctx.restore();
+
+      // Garis tepi tuts yang tegas.
+      ctx.strokeStyle = f.fever ? "rgba(255, 255, 255, 0.7)" : "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, tx, ty, tw, tileH, 4);
+      ctx.stroke();
+
+      // Indikator lingkaran & garis vertikal di dalam tuts (motif khas Piano Tiles).
+      const cx = tx + tw / 2;
+      const cy = ty + tileH * 0.68;
+      const r = Math.max(7, Math.min(tw, tileH) * 0.09);
+      const ringColor = f.fever ? "#ffffff" : "#4dabf7";
+      ctx.strokeStyle = ringColor;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, ty + 4);
+      ctx.lineTo(cx, cy - r);
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.9;
+      ctx.shadowColor = ringColor;
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
   }
 
-  /** Layer 5: garis hit dan kotak "tombol" bertuliskan nama jari. */
+  /** Layer 5: garis hit dan tombol tuts piano di bagian bawah tiap jalur. */
   drawHitLine(f, t) {
     const { ctx } = this;
     const y = this.hitY;
-    const boxH = this.H * 0.08;
+    const boxH = this.H * 0.085;
+    const topY = y - boxH / 2;
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "600 18px system-ui, sans-serif";
     for (let i = 0; i < 4; i++) {
       const { x, w } = this.laneRect(i);
+      const tx = x + 2;
+      const tw = w - 4;
       const color = this.laneColor(i, f.fever, t);
       const pressed = f.pinch.pressed[i];
-      ctx.globalAlpha = pressed ? 0.9 : 0.35;
-      ctx.fillStyle = color;
-      roundRect(ctx, x + 4, y - boxH / 2, w - 8, boxH, 12);
+
+      if (pressed) {
+        const g = ctx.createLinearGradient(0, topY, 0, topY + boxH);
+        g.addColorStop(0, "#74c0fc");
+        g.addColorStop(1, color);
+        ctx.fillStyle = g;
+        ctx.globalAlpha = 0.88;
+      } else {
+        ctx.fillStyle = "rgba(8, 14, 28, 0.55)";
+        ctx.globalAlpha = 1;
+      }
+      roundRect(ctx, tx, topY, tw, boxH, 4);
       ctx.fill();
+
+      // Aksen warna jalur di bawah tombol agar tetap jelas pemetaan jarinya.
+      ctx.globalAlpha = pressed ? 1 : 0.75;
+      ctx.fillStyle = color;
+      ctx.fillRect(tx, topY + boxH - 4, tw, 4);
+
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = pressed ? 4 : 2;
+      ctx.strokeStyle = pressed ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = pressed ? 3 : 1.5;
+      roundRect(ctx, tx, topY, tw, boxH, 4);
       ctx.stroke();
-      ctx.fillStyle = "#fff";
+
+      ctx.fillStyle = "#ffffff";
       ctx.fillText(this.cfg.LANE_NAMES[i], x + w / 2, y);
     }
     ctx.restore();
@@ -333,9 +411,10 @@ export class OverlayRenderer {
       ctx.fillText("Jepit ibu jari dengan telunjuk / tengah / manis / kelingking untuk menekan jalur 1–4", W / 2, H * 0.42);
       ctx.fillText("Tahan telapak terbuka ✋ untuk mulai  (atau tekan Spasi)", W / 2, H * 0.49);
       if (f.usingFallbackBgm) {
+        const bgmName = this.cfg.BGM_URL.split("/").pop() || "BGM";
         ctx.font = "400 16px system-ui, sans-serif";
         ctx.fillStyle = "#ffd43b";
-        ctx.fillText("bgm.mp3 belum ada — memakai musik sintetis untuk uji coba", W / 2, H * 0.56);
+        ctx.fillText(`${bgmName} belum ada — memakai musik sintetis untuk uji coba`, W / 2, H * 0.56);
       }
     } else if (e.state === STATE.COUNTDOWN) {
       ctx.font = "800 140px system-ui, sans-serif";

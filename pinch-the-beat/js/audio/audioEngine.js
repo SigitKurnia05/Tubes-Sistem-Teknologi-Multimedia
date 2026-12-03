@@ -67,20 +67,20 @@ export class AudioEngine {
   }
 
   /**
-   * Muat BGM dan SFX. Jika file belum ada, dibuat suara sintetis agar app tetap bisa diuji.
-   * @param {{bgmUrl:string, hitUrl:string, missUrl:string, notes:{time:number,lane:number}[]}} opts
+   * Muat BGM (dan SFX opsional jika URL diberikan). Jika BGM belum ada, dibuat musik sintetis agar app tetap bisa diuji.
+   * @param {{bgmUrl:string, hitUrl?:string, missUrl?:string, notes:{time:number,lane:number}[]}} opts
    * @returns {Promise<void>}
    */
   async loadAssets({ bgmUrl, hitUrl, missUrl, notes }) {
     const [bgm, hit, miss] = await Promise.all([
       this._loadBuffer(bgmUrl),
-      this._loadBuffer(hitUrl),
-      this._loadBuffer(missUrl),
+      hitUrl ? this._loadBuffer(hitUrl) : Promise.resolve(null),
+      missUrl ? this._loadBuffer(missUrl) : Promise.resolve(null),
     ]);
     this.usingFallbackBgm = !bgm;
     this.bgmBuffer = bgm ?? (await synthBgmBuffer(this.ctx.sampleRate, notes));
-    this.sfx.hit = hit ?? synthSfxBuffer(this.ctx, "hit");
-    this.sfx.miss = miss ?? synthSfxBuffer(this.ctx, "miss");
+    if (hitUrl) this.sfx.hit = hit ?? synthSfxBuffer(this.ctx, "hit");
+    if (missUrl) this.sfx.miss = miss ?? synthSfxBuffer(this.ctx, "miss");
   }
 
   /**
