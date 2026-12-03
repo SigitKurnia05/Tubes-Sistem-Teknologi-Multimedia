@@ -1,0 +1,398 @@
+/**
+ * @file Renderer canvas berlapis. Urutan layer (bawah ke atas):
+ *   1. kamera (mirror) + peredup
+ *   2. Beat Pulse: vignette & cincin yang bereaksi terhadap energi musik
+ *   3. jalur 4 lane (pelangi saat Fever)
+ *   4. tuts yang jatuh
+ *   5. garis hit + kotak tombol per jari
+ *   6. kerangka tangan + indikator jarak pinch
+ *   7. partikel & teks judgement
+ *   8. HUD (skor, combo, gauge Fever, FPS, latensi, REC) + layar state
+ * PIC: Anggota 2.
+ */
+import { HAND_CONNECTIONS, LANE_FINGER_TIPS, LM } from "../tracking/geometry.js";
+import { STATE } from "./tileEngine.js";
+
+/**
+ * @typedef {Object} RenderFrame
+ * @property {HTMLVideoElement} video
+ * @property {Array<{x:number,y:number}> | null} landmarks
+ * @property {import("../tracking/pinchDetector.js").PinchResult} pinch
+ * @property {import("../tracking/gestureDetector.js").PalmState} palm
+ * @property {import("./tileEngine.js").TileEngine} engine
+ * @property {number} songTime
+ * @property {import("../audio/beatAnalyzer.js").BeatInfo} beat
+ * @property {boolean} fever
+ * @property {import("../utils/perfMonitor.js").PerfMonitor} perf
+ * @property {boolean} recording
+ * @property {boolean} debug
+ * @property {number} inputOffset
+ * @property {boolean} usingFallbackBgm
+ */
+
+export class OverlayRenderer {
+  /**
+   * @param {HTMLCanvasElement} canvas
+   * @param {typeof import("../config.js").CONFIG} cfg
+   * @param {import("./effects.js").EffectSystem} effects
+   */
+  constructor(canvas, cfg, effects) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.cfg = cfg;
+    this.effects = effects;
+  }
+
+  /** Lebar canvas (px). */
+  get W() {
+    return this.canvas.width;
+  }
+
+  /** Tinggi canvas (px). */
+  get H() {
+    return this.canvas.height;
+  }
+
+  /** Posisi y garis hit (px). */
+  get hitY() {
+    return this.H * this.cfg.HIT_LINE_Y;
+  }
+
+  /**
+   * Kotak horizontal sebuah jalur. Area jalur = 56% lebar layar di tengah.
+   * @param {number} lane
+   * @returns {{x:number, w:number}}
+   */
+  laneRect(lane) {
+    const areaW = this.W * 0.56;
+    const w = areaW / 4;
+    return { x: (this.W - areaW) / 2 + lane * w, w };
+  }
+
+  /**
+   * Warna jalur; saat Fever berganti warna pelangi yang berputar.
+   * @param {number} lane
+   * @param {boolean} fever
+   * @param {number} t detik
+   * @returns {string}
+   */
+  laneColor(lane, fever, t) {
+    if (!fever) return this.cfg.LANE_COLORS[lane];
+    return `hsl(${(t * 140 + lane * 90) % 360} 95% 62%)`;
+  }
+
+  /**
+   * Gambar satu frame lengkap.
+   * @param {RenderFrame} f
+   */
+  render(f) {
+    const { ctx, W, H } = this;
+    const t = performance.now() / 1000;
+    ctx.save();
+    // Guncangan layar saat miss.
+    if (this.effects.shake > 0) {
+      const s = this.effects.shake * 12;
+      ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+    }
+
+    this.drawCamera(f.video);
+    this.drawBeatPulse(f.beat, f.fever, t);
+    this.drawLanes(f, t);
+    this.drawTiles(f, t);
+    this.drawHitLine(f, t);
+    this.drawHand(f);
+    this.effects.drawParticles(ctx);
+    ctx.restore();
+
+    this.drawHud(f);
+    this.drawStateScreen(f);
+    if (f.debug) this.drawDebug(f);
+  }
+
+  /** Layer 1: kamera dicerminkan + diredupkan agar tuts kontras. */
+  drawCamera(video) {
+    const { ctx, W, H } = this;
+    if (video.readyState >= 2) {
+      ctx.save();
+      ctx.translate(W, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, W, H);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.fillStyle = "rgba(8, 8, 20, 0.45)";
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /** Layer 2: EFEK AUDIO "Beat Pulse" — vignette berwarna dan cincin mengikuti energi musik. */
+  drawBeatPulse(beat, fever, t) {
+    const { ctx, W, H } = this;
+    const e = beat.energy;
+    const hue = fever ? (t * 140) % 360 : 260;
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * (0.75 + e * 0.25));
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, `hsla(${hue} 90% 55% / ${0.15 + e * 0.6})`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    for (const r of this.effects.rings) {
+      const k = 1 - r.life / 0.6;
+      ctx.strokeStyle = `hsla(${hue} 90% 70% / ${r.life / 0.6 * 0.6})`;
+      ctx.lineWidth = 6 * (1 - k) + 1;
+      ctx.beginPath();
+      ctx.arc(W / 2, this.hitY, 40 + k * W * 0.45, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  /** Layer 3: empat jalur; kecerahan tepi ikut energi beat. */
+  drawLanes(f, t) {
+    const { ctx, H } = this;
+    for (let i = 0; i < 4; i++) {
+      const { x, w } = this.laneRect(i);
+      const color = this.laneColor(i, f.fever, t);
+      ctx.save();
+      ctx.globalAlpha = 0.1 + f.beat.energy * 0.12 + this.effects.laneFlash[i] * 0.35;
+      ctx.fillStyle = this.effects.laneFlash[i] > 0 ? this.effects.laneFlashColor[i] : color;
+      ctx.fillRect(x, 0, w, H);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.35 + f.beat.energy * 0.5;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8 + f.beat.energy * 30;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, -2, w, H + 4);
+      ctx.restore();
+    }
+  }
+
+  /** Layer 4: tuts jatuh. Posisi y dihitung dari selisih waktu not terhadap jam lagu. */
+  drawTiles(f, t) {
+    if (f.engine.state === STATE.START || f.engine.state === STATE.RESULT) return;
+    const { ctx } = this;
+    const tileH = this.H * 0.07;
+    for (const n of f.engine.visibleNotes(f.songTime)) {
+      // y = hitY saat dt = 0; y = 0 saat dt = LOOKAHEAD.
+      const dt = n.time - f.songTime;
+      const y = this.hitY - (dt / this.cfg.LOOKAHEAD_SEC) * this.hitY;
+      const { x, w } = this.laneRect(n.lane);
+      const color = this.laneColor(n.lane, f.fever, t);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 18;
+      roundRect(ctx, x + 6, y - tileH / 2, w - 12, tileH, 10);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      roundRect(ctx, x + 12, y - tileH / 2 + 5, w - 24, tileH * 0.3, 6);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /** Layer 5: garis hit dan kotak "tombol" bertuliskan nama jari. */
+  drawHitLine(f, t) {
+    const { ctx } = this;
+    const y = this.hitY;
+    const boxH = this.H * 0.08;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "600 18px system-ui, sans-serif";
+    for (let i = 0; i < 4; i++) {
+      const { x, w } = this.laneRect(i);
+      const color = this.laneColor(i, f.fever, t);
+      const pressed = f.pinch.pressed[i];
+      ctx.globalAlpha = pressed ? 0.9 : 0.35;
+      ctx.fillStyle = color;
+      roundRect(ctx, x + 4, y - boxH / 2, w - 8, boxH, 12);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = pressed ? 4 : 2;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.fillText(this.cfg.LANE_NAMES[i], x + w / 2, y);
+    }
+    ctx.restore();
+  }
+
+  /** Layer 6: kerangka tangan, ibu jari kuning, ujung jari berwarna jalur, garis ke ibu jari. */
+  drawHand(f) {
+    const lm = f.landmarks;
+    if (!lm) return;
+    const { ctx, W, H } = this;
+    const P = (i) => [lm[i].x * W, lm[i].y * H];
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)";
+    ctx.lineWidth = 2;
+    for (const [a, b] of HAND_CONNECTIONS) {
+      ctx.beginPath();
+      ctx.moveTo(...P(a));
+      ctx.lineTo(...P(b));
+      ctx.stroke();
+    }
+
+    const [tx, ty] = P(LM.THUMB_TIP);
+    LANE_FINGER_TIPS.forEach((tip, i) => {
+      const [x, y] = P(tip);
+      const d = f.pinch.distances?.[i] ?? 1;
+      const near = Math.max(0, Math.min(1, 1 - (d - this.cfg.PINCH_PRESS[i]) / 0.5));
+      // Garis ke ibu jari makin tebal saat jari mendekat: umpan balik visual sebelum "klik".
+      ctx.globalAlpha = 0.15 + near * 0.6;
+      ctx.strokeStyle = this.cfg.LANE_COLORS[i];
+      ctx.lineWidth = 1 + near * 4;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = this.cfg.LANE_COLORS[i];
+      ctx.beginPath();
+      ctx.arc(x, y, f.pinch.pressed[i] ? 14 : 9, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = this.cfg.THUMB_COLOR;
+    ctx.beginPath();
+    ctx.arc(tx, ty, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Indikator progres gestur telapak terbuka (lingkaran di pergelangan).
+    if (f.palm.open) {
+      const [wx, wy] = P(LM.MIDDLE_MCP);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(wx, wy, 34, -Math.PI / 2, -Math.PI / 2 + f.palm.progress * Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Layer 8: HUD skor, combo, Fever gauge, FPS, latensi, REC. */
+  drawHud(f) {
+    const { ctx, W } = this;
+    const e = f.engine;
+    ctx.save();
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 34px system-ui, sans-serif";
+    ctx.textBaseline = "top";
+    ctx.fillText(`${e.score}`, 24, 20);
+    ctx.font = "600 20px system-ui, sans-serif";
+    ctx.fillText(`Combo ${e.combo}`, 24, 62);
+
+    // Gauge Fever
+    const gx = 24, gy = 96, gw = 200, gh = 14;
+    ctx.fillStyle = "rgba(255,255,255,0.2)";
+    roundRect(ctx, gx, gy, gw, gh, 7);
+    ctx.fill();
+    const fill = f.fever ? Math.max(0, (e.feverUntil - f.songTime) / this.cfg.FEVER_DURATION_SEC) : e.feverGauge;
+    ctx.fillStyle = f.fever ? `hsl(${(performance.now() / 6) % 360} 95% 60%)` : e.feverReady ? "#ffd43b" : "#f783ac";
+    roundRect(ctx, gx, gy, gw * fill, gh, 7);
+    ctx.fill();
+    ctx.font = "600 15px system-ui, sans-serif";
+    ctx.fillStyle = "#fff";
+    const label = f.fever ? "FEVER ×2!" : e.feverReady ? "FEVER SIAP — buka telapak tangan ✋" : "Fever";
+    ctx.fillText(label, gx, gy + 20);
+
+    // Performa (kanan atas) — wajib tampil sesuai ketentuan tugas.
+    ctx.textAlign = "right";
+    ctx.font = "600 18px ui-monospace, monospace";
+    const fpsColor = f.perf.fps >= 15 ? "#8ce99a" : "#ff8787";
+    ctx.fillStyle = fpsColor;
+    ctx.fillText(`FPS ${f.perf.fps.toFixed(0)}`, W - 24, 20);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(`Latensi ${f.perf.latencyMs.toFixed(0)} ms`, W - 24, 44);
+    if (f.recording) {
+      ctx.fillStyle = Math.floor(performance.now() / 500) % 2 ? "#ff6b6b" : "#c92a2a";
+      ctx.fillText("● REC", W - 24, 68);
+    }
+    ctx.restore();
+  }
+
+  /** Layar START / COUNTDOWN / RESULT. */
+  drawStateScreen(f) {
+    const { ctx, W, H } = this;
+    const e = f.engine;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    if (e.state === STATE.START) {
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.fillRect(0, H * 0.22, W, H * 0.4);
+      ctx.fillStyle = "#fff";
+      ctx.font = "800 64px system-ui, sans-serif";
+      ctx.fillText("Pinch the Beat", W / 2, H * 0.32);
+      ctx.font = "500 24px system-ui, sans-serif";
+      ctx.fillText("Jepit ibu jari dengan telunjuk / tengah / manis / kelingking untuk menekan jalur 1–4", W / 2, H * 0.42);
+      ctx.fillText("Tahan telapak terbuka ✋ untuk mulai  (atau tekan Spasi)", W / 2, H * 0.49);
+      if (f.usingFallbackBgm) {
+        ctx.font = "400 16px system-ui, sans-serif";
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillText("bgm.mp3 belum ada — memakai musik sintetis untuk uji coba", W / 2, H * 0.56);
+      }
+    } else if (e.state === STATE.COUNTDOWN) {
+      ctx.font = "800 140px system-ui, sans-serif";
+      ctx.fillText(String(Math.max(1, Math.ceil(-f.songTime))), W / 2, H * 0.4);
+    } else if (e.state === STATE.RESULT) {
+      const s = f.perf.summary();
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(W * 0.2, H * 0.12, W * 0.6, H * 0.66);
+      ctx.fillStyle = "#fff";
+      ctx.font = "800 52px system-ui, sans-serif";
+      ctx.fillText(`Skor ${e.score}`, W / 2, H * 0.22);
+      ctx.font = "500 24px system-ui, sans-serif";
+      const lines = [
+        `Akurasi ${e.accuracy.toFixed(1)}%   ·   Max combo ${e.maxCombo}`,
+        `Perfect ${e.counts.PERFECT}   ·   Good ${e.counts.GOOD}   ·   Miss ${e.counts.MISS}`,
+        `FPS rata-rata ${s.fpsAvg.toFixed(1)}   ·   FPS min (p5) ${s.fpsMin.toFixed(1)}`,
+        `Latensi rata-rata ${s.latAvg.toFixed(0)} ms   ·   p95 ${s.latP95.toFixed(0)} ms   ·   pinch ${s.pinchLatAvg.toFixed(0)} ms`,
+        "Tahan telapak terbuka ✋ untuk main lagi",
+      ];
+      lines.forEach((l, i) => ctx.fillText(l, W / 2, H * (0.33 + i * 0.08)));
+    }
+    ctx.restore();
+  }
+
+  /** Overlay debug (tombol D): nilai d_norm tiap jari dan offset input, untuk kalibrasi. */
+  drawDebug(f) {
+    const { ctx, H } = this;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(16, H - 150, 340, 134);
+    ctx.font = "15px ui-monospace, monospace";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(`songTime ${f.songTime.toFixed(3)} s   INPUT_OFFSET ${(f.inputOffset * 1000).toFixed(0)} ms`, 26, H - 142);
+    for (let i = 0; i < 4; i++) {
+      const d = f.pinch.distances?.[i];
+      ctx.fillStyle = this.cfg.LANE_COLORS[i];
+      ctx.fillText(
+        `${this.cfg.LANE_NAMES[i].padEnd(10)} d=${d === undefined ? "  -  " : d.toFixed(3)}  on<${this.cfg.PINCH_PRESS[i]}`,
+        26, H - 118 + i * 22,
+      );
+    }
+    ctx.restore();
+  }
+}
+
+/**
+ * Path persegi panjang bersudut bulat (tidak semua browser lama punya ctx.roundRect).
+ * @param {CanvasRenderingContext2D} ctx
+ */
+function roundRect(ctx, x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
