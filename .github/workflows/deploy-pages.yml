@@ -31,7 +31,12 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: pinch-the-beat
+          # Nama unik per percobaan: tanpa ini, "Re-run" menumpuk artifact bernama sama
+          # dan deploy gagal dengan "Multiple artifacts named github-pages".
+          name: github-pages-${{ github.run_attempt }}
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}

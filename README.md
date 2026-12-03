@@ -47,7 +47,7 @@ python -m http.server 8080
 ```
 
 Lalu buka `http://localhost:8080`. Library MediaPipe dan model tangan dimuat dari CDN, jadi perlu internet.
-Jika `assets/audio/bgm.mp3` atau SFX belum ada, app memakai suara sintetis. Jika `song1.json` belum ada,
+Jika `assets/audio/lagu.wav` atau SFX belum ada, app memakai suara sintetis. Jika `song1.json` belum ada,
 app memakai `song1_dummy.json`.
 
 Membuat beatmap: buka `http://localhost:8080/tools/tap-to-record.html`.
@@ -156,7 +156,7 @@ pinch-the-beat/
 │   ├── recorder/            # recorder (MediaRecorder)
 │   └── utils/               # perfMonitor (FPS & latensi)
 ├── assets/
-│   ├── audio/               # bgm.mp3, sfx_hit.wav, sfx_miss.wav
+│   ├── audio/               # lagu.wav, sfx_hit.wav, sfx_miss.wav
 │   └── beatmaps/            # song1.json, song1_dummy.json
 └── tools/                   # tap-to-record.html + tapToRecord.js
 ```
