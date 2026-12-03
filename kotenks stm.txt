@@ -1,0 +1,65 @@
+================================================================================
+KONTEKS PROYEK: PINCH THE BEAT (4-LANE TOUCHLESS RHYTHM FILTER)
+================================================================================
+
+1. RINGKASAN & MEKANIK UTAMA
+- Nama Proyek: Pinch the Beat
+- Konsep: Filter/permainan ritme 4 jalur terinspirasi Piano Tiles klasik,
+  menggunakan kamera 2D dan gestur jepit jari (Pinch-to-Tap).
+- Pemetaan Landmark Tangan (21 titik MediaPipe Hand Landmarker):
+  * Landmark 4 (Ibu Jari): Titik pemicu/kontak utama (indikator warna kuning).
+  * Landmark 8 (Telunjuk): Jalur 1.
+  * Landmark 12 (Tengah): Jalur 2.
+  * Landmark 16 (Manis): Jalur 3.
+  * Landmark 20 (Kelingking): Jalur 4.
+- Alasan memilih Pinch-to-Tap dibanding Air-Tap:
+  Kamera 2D tunggal kurang akurat membaca kedalaman (sumbu Z) pada gerakan
+  cepat. Rasio jarak antar ujung jari di bidang 2D lebih presisi, responsif,
+  dan minim false positive.
+
+2. TECH STACK & ARSITEKTUR SISTEM
+- Implementasi lokal/prototipe: Python + OpenCV (cv2) + MediaPipe Tasks
+  (hand_landmarker.task) + NumPy + sounddevice.
+- Audio & Beatmap:
+  * BGM: River Flows In You (versi piano lambat/disesuaikan), diproses sebagai
+    file .wav 44100 Hz (disarankan potongan 60-75 detik + jeda 2-3 detik di awal).
+  * SFX: sfx_hit.wav dan sfx_miss.wav (44100 Hz) dicampur real-time.
+  * Beatmap: song1.json berisi jadwal ketukan (time dan lane 1-4), direkam
+    melalui skrip tap_to_record.py.
+- Pembagian Modul (Tim 3 Orang):
+  * Anggota 1 (src/tracking/, branch feat/hand-tracking):
+    Akuisisi kamera, flip horizontal, 21 landmark tangan, normalisasi jarak,
+    hysteresis state machine, dan closest-finger lock.
+  * Anggota 2 (src/filter/, branch feat/filter-ui):
+    Tile engine berbasis waktu audio, hit-window & scoring, state UI
+    (START_SCREEN -> COUNTDOWN -> PLAYING -> RESULT), serta layering overlay
+    OpenCV dan HUD.
+  * Anggota 3 (src/audio/ & assets/, branch feat/audio-beatmap):
+    Audio stream sounddevice, PCM clock (current_time), analisis energi
+    piano/RMS/FFT (beat_energy), SFX mixer, dan pembuatan beatmap.
+
+3. TEKNIK DETEKSI & SINKRONISASI INTI
+- Normalisasi Jarak (Scale-Invariant):
+  Membagi jarak ujung jari ke ibu jari dengan panjang telapak tangan
+  (jarak Landmark 0 ke Landmark 9) agar konsisten di jarak dekat maupun jauh:
+  d_norm = ||p_i - p_4|| / ||p_9 - p_0||
+- Hysteresis (Anti Double-Tap):
+  Memakai dua ambang batas (misal d_norm < 0.25 untuk pressed dan
+  d_norm > 0.35 untuk released) agar satu jepitan tidak memicu input ganda.
+- Closest-Finger Lock:
+  Jika lebih dari satu jari melewati ambang tekan dalam frame yang sama,
+  pilih jari dengan jarak ternormalisasi terkecil ke ibu jari untuk menekan
+  false trigger (terutama pada jari manis dan kelingking).
+- Sinkronisasi Audio & Hit-Window:
+  Kecepatan dan posisi tuts diikat pada timestamp audio (PCM clock +
+  AUDIO_OFFSET), bukan FPS kamera, dengan toleransi hit-window (misal
+  Perfect <= 0.12 s, Good <= 0.22 s, Auto-Miss > 0.22 s).
+
+4. WORKFLOW PENGERJAAN
+1) Siapkan aset audio (.wav 44100 Hz), model hand_landmarker.task, dan
+   beatmap (song1_dummy.json untuk uji awal, song1.json via Tap-to-Record).
+2) Kembangkan modul tracking, filter/UI, dan audio secara paralel
+   menggunakan kontrak data bersama (tracking_data, audio_state, song1.json).
+3) Integrasikan di main.py, kalibrasi threshold 4 jari & AUDIO_OFFSET,
+   lalu uji stabilitas FPS, akurasi deteksi, dan sinkronisasi audio-visual.
+================================================================================

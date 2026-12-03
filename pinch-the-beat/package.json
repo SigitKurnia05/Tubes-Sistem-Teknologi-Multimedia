@@ -1,0 +1,10 @@
+{
+  "name": "pinch-the-beat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Filter interaktif game ritme 4 jalur berbasis gestur pinch (MediaPipe Hand Landmarker + Web Audio).",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server . -p 8080 -c-1"
+  }
+}

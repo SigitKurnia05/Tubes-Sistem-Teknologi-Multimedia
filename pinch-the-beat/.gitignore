@@ -1,15 +1,15 @@
-# Python
+# Node
+node_modules/
+
+# Rekaman hasil uji (jangan diunggah, privasi)
+*.webm
+*.mp4
+
+# Python (sisa prototipe lama)
 __pycache__/
 *.py[cod]
-*$py.class
-*.egg-info/
-dist/
-build/
-
-# Virtual environments
 .venv/
 venv/
-env/
 
 # IDE & OS
 .vscode/
