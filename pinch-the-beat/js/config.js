@@ -5,7 +5,7 @@
  */
 
 /** Versi MediaPipe Tasks Vision yang dipakai (CDN jsDelivr). */
-export const MEDIAPIPE_VERSION = "0.10.14";
+const MEDIAPIPE_VERSION = "0.10.14";
 
 export const CONFIG = Object.freeze({
   // ---------- Aset ----------
@@ -17,8 +17,6 @@ export const CONFIG = Object.freeze({
   HAND_MODEL_URL:
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
   BGM_URL: "assets/audio/lagu.wav",
-  SFX_HIT_URL: "assets/audio/sfx_hit.wav",
-  SFX_MISS_URL: "assets/audio/sfx_miss.wav",
   BEATMAP_URL: "assets/beatmaps/song1.json",
   BEATMAP_FALLBACK_URL: "assets/beatmaps/song1_dummy.json",
 
@@ -58,6 +56,8 @@ export const CONFIG = Object.freeze({
   BEAT_LOW_HZ: 130,
   BEAT_HIGH_HZ: 400,
   BEAT_EMA_ALPHA: 0.25,
+  /** Jeda echo saat Fever (detik). 0.377 = setengah ketukan lagu (79.5 BPM). */
+  FEVER_ECHO_DELAY: 0.377,
 
   // ---------- Tampilan ----------
   LANE_COLORS: ["#ff4d6d", "#4dabf7", "#51cf66", "#b197fc"],

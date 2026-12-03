@@ -4,6 +4,14 @@
  "source": "lagu.wav",
  "notes": [
   {
+   "time": 0.209,
+   "lane": 1
+  },
+  {
+   "time": 1.324,
+   "lane": 2
+  },
+  {
    "time": 2.45,
    "lane": 2,
    "duration": 0.8

@@ -70,6 +70,16 @@ export class OverlayRenderer {
   }
 
   /**
+   * Titik tengah tombol jalur di garis hit (dipakai main.js untuk posisi efek).
+   * @param {number} lane
+   * @returns {{x:number, y:number}}
+   */
+  padPosition(lane) {
+    const { x, w } = this.laneRect(lane);
+    return { x: x + w / 2, y: this.hitY };
+  }
+
+  /**
    * Warna jalur; saat Fever berganti warna pelangi yang berputar.
    * @param {number} lane
    * @param {boolean} fever

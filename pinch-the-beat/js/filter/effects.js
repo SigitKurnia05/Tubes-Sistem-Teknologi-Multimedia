@@ -22,6 +22,15 @@ export class EffectSystem {
     this.shake = 0;
   }
 
+  /** Hapus semua efek yang sedang berjalan (dipakai saat mulai ulang / kembali ke menu). */
+  clear() {
+    this.particles = [];
+    this.popups = [];
+    this.rings = [];
+    this.laneFlash.fill(0);
+    this.shake = 0;
+  }
+
   /**
    * Ledakan partikel di sebuah titik (posisi piksel).
    * @param {number} x

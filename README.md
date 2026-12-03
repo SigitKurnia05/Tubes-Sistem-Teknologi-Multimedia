@@ -14,7 +14,8 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
   - Jalur 3: Ibu jari + **Jari Manis**
   - Jalur 4: Ibu jari + **Kelingking**
 - **Tuts Bergaya Piano Tiles & Hold Note**: Mendukung ketukan pendek (*tap*) maupun ketukan panjang (*hold*) yang mengikuti gema nada piano pada lagu.
-- **Gestur Telapak Terbuka (✋)**: Tahan telapak tangan terbuka selama `0,4` detik untuk memulai lagu, mengaktifkan **Fever Mode** saat *gauge* penuh, atau mengulang permainan di layar hasil.
+- **Gestur Telapak Terbuka (✋)**: Tahan telapak tangan terbuka selama `0,4` detik untuk memulai lagu, mengaktifkan **Fever Mode** saat *gauge* penuh, atau main lagi di layar hasil.
+- **Mulai Ulang & Menu**: tombol **↻ Mulai Ulang** (`Enter`) mengulang lagu dari awal kapan saja, **⌂ Menu** (`Esc`) kembali ke layar awal.
 - **Rekam Video Bersuara**: Hasil kanvas (kamera + filter + HUD) digabung langsung dengan keluaran audio Web Audio API menjadi file `.webm` / `.mp4` di perangkat pengguna.
 
 ### Efek Interaktif
@@ -23,7 +24,7 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
 | --- | --- | --- |
 | **Pinch Spark & Popup** | Visual berbasis landmark tangan | Jepitan (*pinch*) tepat waktu (`PERFECT` / `GOOD`) dan bonus selesai tahan *hold note* |
 | **Beat Pulse** | Visual berbasis audio (FFT 130–400 Hz + RMS + EMA) | Otomatis mengikuti energi dan ketukan musik (*vignette*, cincin, dan sekat jalur) |
-| **Fever Mode** | Visual dinamis | Telapak terbuka saat *gauge* penuh (jalur & tuts pelangi menyala, partikel ekstra, skor ×2 selama 8 detik) |
+| **Fever Mode** | Visual + efek audio (echo / *feedback delay* pada lagu) | Telapak terbuka saat *gauge* penuh (jalur & tuts pelangi menyala, partikel ekstra, lagu bergema, skor ×2 selama 8 detik) |
 | **Miss Shake** | Visual | Tuts terlewat melewati batas *hit-window* (`> 0,22` detik) |
 
 ---
@@ -37,7 +38,7 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
 5. Ketika *gauge* **Fever** penuh, tahan telapak terbuka untuk mengaktifkan skor ×2.
 6. Klik **⏺ Rekam** (atau tekan `R`) untuk merekam permainan, lalu klik kembali untuk berhenti dan mengunduh video.
 
-**Pintasan Keyboard:** `Spasi` mulai / aktifkan Fever · `D` tampilkan panel debug (`d_norm` & offset) · `[` `]` kalibrasi `INPUT_OFFSET` (±10 ms) · `R` mulai/stop rekam.
+**Pintasan Keyboard:** `Spasi` mulai / aktifkan Fever · `Enter` mulai ulang · `Esc` menu · `D` tampilkan panel debug (`d_norm` & offset) · `[` `]` kalibrasi `INPUT_OFFSET` (±10 ms) · `R` mulai/stop rekam.
 
 ---
 

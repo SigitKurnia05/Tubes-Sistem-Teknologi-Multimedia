@@ -1,6 +1,6 @@
 /**
  * @file Perekam video bersuara: menggabungkan track video canvas dengan audio
- * campuran (BGM + SFX) lalu menyimpannya sebagai file yang bisa diunduh.
+ * keluaran AudioEngine (BGM + echo Fever) lalu menyimpannya sebagai file yang bisa diunduh.
  * PIC: Anggota 3.
  *
  * Sinkron karena keduanya direkam dari sumber live yang sama saat itu juga

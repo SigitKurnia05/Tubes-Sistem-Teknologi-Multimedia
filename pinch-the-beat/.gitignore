@@ -5,12 +5,6 @@ node_modules/
 *.webm
 *.mp4
 
-# Python (sisa prototipe lama)
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-
 # IDE & OS
 .vscode/
 .idea/

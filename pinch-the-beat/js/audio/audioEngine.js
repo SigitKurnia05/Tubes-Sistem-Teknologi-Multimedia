@@ -1,24 +1,25 @@
 /**
- * @file Mesin audio: BGM, jam lagu (song clock), SFX mixer, efek echo Fever,
+ * @file Mesin audio: BGM, jam lagu (song clock), efek echo Fever,
  * dan jalur keluaran untuk perekaman.
  * PIC: Anggota 3.
  *
  * Graf Web Audio:
  *   BGM source -> bgmGain -> analyser -> master -> speaker
- *                                          \-> recordDest (MediaStream untuk Recorder)
- *   SFX source -> sfxBus -> master
- *                    \-> delay <-> feedback  -> echoWet -> master   (echo aktif saat Fever)
+ *                    |                      \-> recordDest (MediaStream untuk Recorder)
+ *                    \-> delay <-> feedback -> echoWet -> master   (echo hanya terdengar saat Fever)
  */
-import { synthBgmBuffer, synthSfxBuffer } from "./synth.js";
+import { synthBgmBuffer } from "./synth.js";
 
 export class AudioEngine {
-  constructor() {
+  /**
+   * @param {{echoDelaySec:number}} opts Jeda echo Fever (detik), sebaiknya kelipatan ketukan lagu.
+   */
+  constructor({ echoDelaySec }) {
+    this.echoDelaySec = echoDelaySec;
     /** @type {AudioContext | null} */
     this.ctx = null;
     /** @type {AudioBuffer | null} */
     this.bgmBuffer = null;
-    /** @type {Record<string, AudioBuffer>} */
-    this.sfx = {};
     /** Waktu AudioContext saat detik ke-0 lagu dimulai. */
     this.songStartCtxTime = null;
     this._bgmSource = null;
@@ -27,13 +28,13 @@ export class AudioEngine {
   }
 
   /**
-   * Buat AudioContext. WAJIB dipanggil langsung di dalam event klik pengguna,
+   * Buat AudioContext dan graf audio. WAJIB dipanggil langsung di dalam event klik pengguna,
    * karena kebijakan autoplay browser memblokir audio yang dimulai tanpa interaksi.
    */
   createContext() {
-    this.ctx = new AudioContext({ latencyHint: "interactive" });
-    this.ctx.resume();
-    const ctx = this.ctx;
+    const ctx = new AudioContext({ latencyHint: "interactive" });
+    this.ctx = ctx;
+    ctx.resume();
 
     this.master = ctx.createGain();
     this.master.connect(ctx.destination);
@@ -48,18 +49,14 @@ export class AudioEngine {
     this.bgmGain.connect(this.analyser);
     this.analyser.connect(this.master);
 
-    this.sfxBus = ctx.createGain();
-    this.sfxBus.gain.value = 0.9;
-    this.sfxBus.connect(this.master);
-
-    // Echo (feedback delay) untuk SFX, hanya terdengar saat Fever (echoWet > 0).
-    this.delay = ctx.createDelay(1.0);
-    this.delay.delayTime.value = 0.18;
+    // Echo (feedback delay) pada BGM. echoWet = 0 di luar Fever sehingga tidak terdengar.
+    this.delay = ctx.createDelay(2.0);
+    this.delay.delayTime.value = this.echoDelaySec;
     this.feedback = ctx.createGain();
-    this.feedback.gain.value = 0.45;
+    this.feedback.gain.value = 0.35;
     this.echoWet = ctx.createGain();
     this.echoWet.gain.value = 0;
-    this.sfxBus.connect(this.delay);
+    this.bgmGain.connect(this.delay);
     this.delay.connect(this.feedback);
     this.feedback.connect(this.delay);
     this.delay.connect(this.echoWet);
@@ -67,20 +64,14 @@ export class AudioEngine {
   }
 
   /**
-   * Muat BGM (dan SFX opsional jika URL diberikan). Jika BGM belum ada, dibuat musik sintetis agar app tetap bisa diuji.
-   * @param {{bgmUrl:string, hitUrl?:string, missUrl?:string, notes:{time:number,lane:number}[]}} opts
+   * Muat BGM. Jika file tidak ada, dibuat musik sintetis dari beatmap agar app tetap bisa diuji.
+   * @param {{bgmUrl:string, notes:{time:number,lane:number}[]}} opts
    * @returns {Promise<void>}
    */
-  async loadAssets({ bgmUrl, hitUrl, missUrl, notes }) {
-    const [bgm, hit, miss] = await Promise.all([
-      this._loadBuffer(bgmUrl),
-      hitUrl ? this._loadBuffer(hitUrl) : Promise.resolve(null),
-      missUrl ? this._loadBuffer(missUrl) : Promise.resolve(null),
-    ]);
+  async loadAssets({ bgmUrl, notes }) {
+    const bgm = await this._loadBuffer(bgmUrl);
     this.usingFallbackBgm = !bgm;
     this.bgmBuffer = bgm ?? (await synthBgmBuffer(this.ctx.sampleRate, notes));
-    if (hitUrl) this.sfx.hit = hit ?? synthSfxBuffer(this.ctx, "hit");
-    if (missUrl) this.sfx.miss = miss ?? synthSfxBuffer(this.ctx, "miss");
   }
 
   /**
@@ -103,14 +94,15 @@ export class AudioEngine {
     return this.bgmBuffer?.duration ?? 0;
   }
 
-  /** Stream audio campuran (BGM + SFX) untuk direkam bersama video canvas. */
+  /** Stream audio keluaran (BGM + echo) untuk direkam bersama video canvas. */
   get recordStream() {
     return this.recordDest.stream;
   }
 
   /**
-   * Jadwalkan lagu mulai setelah `delaySec` detik (dipakai sebagai hitung mundur).
-   * Selama hitung mundur, getSongTime() bernilai negatif.
+   * Putar lagu dari awal setelah `delaySec` detik (dipakai sebagai hitung mundur).
+   * Selama hitung mundur, getSongTime() bernilai negatif. Lagu yang sedang berjalan dihentikan dulu,
+   * sehingga fungsi ini juga dipakai untuk "mulai ulang".
    * @param {number} delaySec
    */
   startSong(delaySec) {
@@ -124,7 +116,7 @@ export class AudioEngine {
     this.songStartCtxTime = startAt;
   }
 
-  /** Hentikan BGM jika sedang diputar. */
+  /** Hentikan BGM (jika ada) dan reset jam lagu. */
   stopSong() {
     if (this._bgmSource) {
       try {
@@ -136,12 +128,13 @@ export class AudioEngine {
       this._bgmSource = null;
     }
     this.songStartCtxTime = null;
+    this.setEcho(false);
   }
 
   /**
-   * Posisi lagu yang SEDANG TERDENGAR (detik), berbasis jam audio — bukan FPS kamera.
+   * Posisi lagu yang SEDANG TERDENGAR (detik), berbasis jam audio, bukan FPS kamera.
    * outputLatency dikurangkan karena suara baru keluar speaker beberapa ms setelah dijadwalkan.
-   * @returns {number}
+   * @returns {number} 0 jika lagu tidak sedang dijadwalkan.
    */
   getSongTime() {
     if (this.songStartCtxTime === null) return 0;
@@ -150,23 +143,10 @@ export class AudioEngine {
   }
 
   /**
-   * Putar efek suara.
-   * @param {"hit"|"miss"} name
-   */
-  playSfx(name) {
-    const buffer = this.sfx[name];
-    if (!buffer) return;
-    const src = this.ctx.createBufferSource();
-    src.buffer = buffer;
-    src.connect(this.sfxBus);
-    src.start();
-  }
-
-  /**
-   * Nyalakan/matikan echo pada SFX (efek audio Fever Mode). Transisi halus 50 ms.
+   * Nyalakan/matikan echo pada lagu (efek audio Fever Mode). Transisi halus ±50 ms.
    * @param {boolean} on
    */
   setEcho(on) {
-    this.echoWet.gain.setTargetAtTime(on ? 0.6 : 0, this.ctx.currentTime, 0.05);
+    this.echoWet.gain.setTargetAtTime(on ? 0.45 : 0, this.ctx.currentTime, 0.05);
   }
 }

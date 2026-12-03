@@ -1,5 +1,5 @@
 /**
- * @file Suara sintetis cadangan, dipakai bila file BGM/SFX belum ada di assets/audio.
+ * @file Suara sintetis cadangan, dipakai bila file BGM belum ada di assets/audio.
  * Dengan ini app tetap bisa diuji end-to-end sebelum aset final siap.
  * PIC: Anggota 3.
  */
@@ -37,24 +37,4 @@ export async function synthBgmBuffer(sampleRate, notes) {
   for (let t = 0; t < duration - 1; t += 0.5) pluck(t, 196, 0.25, 0.35, "sine");
 
   return off.startRendering();
-}
-
-/**
- * Buat SFX pendek langsung dari sampel.
- * @param {BaseAudioContext} ctx
- * @param {"hit"|"miss"} kind
- * @returns {AudioBuffer}
- */
-export function synthSfxBuffer(ctx, kind) {
-  const len = kind === "hit" ? 0.09 : 0.18;
-  const freq = kind === "hit" ? 1400 : 150;
-  const buffer = ctx.createBuffer(1, Math.ceil(len * ctx.sampleRate), ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-    const t = i / ctx.sampleRate;
-    const env = Math.exp(-t * (kind === "hit" ? 45 : 18));
-    const wave = kind === "hit" ? Math.sin(2 * Math.PI * freq * t) : Math.sign(Math.sin(2 * Math.PI * freq * t));
-    data[i] = wave * env * (kind === "hit" ? 0.5 : 0.25);
-  }
-  return buffer;
 }

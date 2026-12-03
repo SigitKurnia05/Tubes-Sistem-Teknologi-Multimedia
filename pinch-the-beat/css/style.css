@@ -91,3 +91,17 @@ button {
 
 button:disabled { opacity: 0.5; cursor: wait; }
 button.recording { background: #c92a2a; }
+
+.toolbar {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+button.secondary {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+button[hidden] { display: none; }

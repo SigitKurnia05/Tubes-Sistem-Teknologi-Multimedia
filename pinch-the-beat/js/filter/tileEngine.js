@@ -67,6 +67,8 @@ export class TileEngine {
   constructor(notes, cfg) {
     this.cfg = cfg;
     this.notes = notes;
+    /** Detik terakhir yang masih punya not (termasuk ekor hold), dihitung sekali. */
+    this.lastNoteEnd = notes.reduce((m, n) => Math.max(m, n.holdEnd), 0);
     this.state = STATE.START;
     this.reset();
   }
@@ -143,8 +145,7 @@ export class TileEngine {
       this._nextIdx++;
     }
 
-    const lastEnd = this.notes.reduce((m, n) => Math.max(m, n.holdEnd), 0);
-    const endTime = Math.max(songDuration, lastEnd + this.cfg.HIT_WINDOW_GOOD) + 0.5;
+    const endTime = Math.max(songDuration, this.lastNoteEnd + this.cfg.HIT_WINDOW_GOOD) + 0.5;
     if (this.state === STATE.PLAYING && songTime > endTime) this.state = STATE.RESULT;
     return events;
   }
