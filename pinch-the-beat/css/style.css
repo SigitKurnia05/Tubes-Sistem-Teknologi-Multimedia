@@ -1,0 +1,88 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0b0b16;
+  color: #f1f3f5;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.stage-wrap {
+  position: relative;
+  width: min(100%, calc((100vh - 80px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+#stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Video hanya sumber frame dan tertutup canvas. Tetap "terlihat" (tidak opacity 0)
+   agar browser tidak menghentikan decoding dan requestVideoFrameCallback tetap jalan. */
+#cam {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, #2b1d52, #0b0b16 70%);
+}
+
+.intro h1 { font-size: clamp(2rem, 5vw, 3.6rem); margin: 0 0 8px; }
+.intro ul { list-style: none; padding: 0; line-height: 1.9; }
+.status { min-height: 1.4em; color: #ffd43b; }
+.privacy { font-size: 0.8rem; opacity: 0.65; max-width: 640px; }
+
+kbd {
+  background: #343a40;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.85em;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.1rem;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(90deg, #ff4d6d, #b197fc);
+}
+
+button:disabled { opacity: 0.5; cursor: wait; }
+button.recording { background: #c92a2a; }

@@ -1,0 +1,67 @@
+/**
+ * @file Konfigurasi global Pinch the Beat.
+ * Semua angka yang perlu dikalibrasi (threshold pinch, hit-window, offset) dikumpulkan di sini
+ * supaya tiap modul tidak menyimpan "magic number" sendiri.
+ */
+
+/** Versi MediaPipe Tasks Vision yang dipakai (CDN jsDelivr). */
+export const MEDIAPIPE_VERSION = "0.10.14";
+
+export const CONFIG = Object.freeze({
+  // ---------- Aset ----------
+  /** Modul JS MediaPipe Tasks Vision (ES module). */
+  MEDIAPIPE_BUNDLE_URL: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/vision_bundle.mjs`,
+  /** Folder file WASM MediaPipe. */
+  MEDIAPIPE_WASM_URL: `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`,
+  /** Model resmi Hand Landmarker (float16). */
+  HAND_MODEL_URL:
+    "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+  BGM_URL: "assets/audio/bgm.mp3",
+  SFX_HIT_URL: "assets/audio/sfx_hit.wav",
+  SFX_MISS_URL: "assets/audio/sfx_miss.wav",
+  BEATMAP_URL: "assets/beatmaps/song1.json",
+  BEATMAP_FALLBACK_URL: "assets/beatmaps/song1_dummy.json",
+
+  // ---------- Kamera ----------
+  CAMERA_WIDTH: 1280,
+  CAMERA_HEIGHT: 720,
+
+  // ---------- Tracking (Anggota 1) ----------
+  /** Ambang "tekan" d_norm per jari [telunjuk, tengah, manis, kelingking]. Kelingking lebih longgar karena sulit dijangkau ibu jari. */
+  PINCH_PRESS: [0.25, 0.25, 0.28, 0.3],
+  /** Ambang "lepas" = PINCH_PRESS + gap (hysteresis). */
+  PINCH_RELEASE_GAP: 0.1,
+  /** Lama telapak terbuka harus ditahan (detik) agar gestur "palm" terpicu. */
+  PALM_HOLD_SEC: 0.4,
+
+  // ---------- Gameplay (Anggota 2) ----------
+  HIT_WINDOW_PERFECT: 0.12,
+  HIT_WINDOW_GOOD: 0.22,
+  /** Berapa detik ke depan tuts sudah terlihat jatuh dari atas layar. */
+  LOOKAHEAD_SEC: 1.8,
+  /** Posisi garis hit (proporsi tinggi canvas). */
+  HIT_LINE_Y: 0.82,
+  COUNTDOWN_SEC: 3,
+  SCORE_PERFECT: 300,
+  SCORE_GOOD: 100,
+  FEVER_GAIN_PER_HIT: 0.08,
+  FEVER_DURATION_SEC: 8,
+  FEVER_MULTIPLIER: 2,
+
+  // ---------- Sinkronisasi (dikalibrasi saat integrasi) ----------
+  /** Geser jam lagu (detik). Positif = tuts dianggap lebih lambat. */
+  AUDIO_OFFSET: 0,
+  /** Kompensasi latensi kamera + deteksi (detik). Waktu pinch dimundurkan sebesar ini. */
+  INPUT_OFFSET: 0.08,
+
+  // ---------- Audio (Anggota 3) ----------
+  BEAT_LOW_HZ: 130,
+  BEAT_HIGH_HZ: 400,
+  BEAT_EMA_ALPHA: 0.25,
+
+  // ---------- Tampilan ----------
+  LANE_COLORS: ["#ff4d6d", "#4dabf7", "#51cf66", "#b197fc"],
+  LANE_NAMES: ["Telunjuk", "Tengah", "Manis", "Kelingking"],
+  THUMB_COLOR: "#ffd43b",
+  RECORD_FPS: 30,
+});

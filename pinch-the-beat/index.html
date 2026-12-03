@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pinch the Beat</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="app">
+    <div class="stage-wrap">
+      <canvas id="stage" width="1280" height="720"></canvas>
+      <video id="cam" muted playsinline></video>
+
+      <section id="intro" class="intro">
+        <h1>Pinch the Beat</h1>
+        <p>Game ritme 4 jalur tanpa sentuhan. Jepit ibu jari dengan jari lain untuk menekan tuts.</p>
+        <ul>
+          <li>🟥 Telunjuk = jalur 1 · 🟦 Tengah = jalur 2 · 🟩 Manis = jalur 3 · 🟪 Kelingking = jalur 4</li>
+          <li>✋ Tahan telapak terbuka: mulai / aktifkan <b>Fever</b> saat gauge penuh</li>
+          <li>Keyboard: <kbd>Spasi</kbd> mulai · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> kalibrasi offset</li>
+        </ul>
+        <button id="startBtn" type="button">▶ Mulai Kamera</button>
+        <p id="status" class="status"></p>
+        <p class="privacy">Semua proses berjalan di browser Anda. Video kamera tidak diunggah ke server mana pun;
+          rekaman hanya tersimpan jika Anda menekan tombol rekam dan mengunduhnya sendiri.</p>
+      </section>
+    </div>
+    <div class="toolbar">
+      <button id="recBtn" type="button" hidden>⏺ Rekam</button>
+    </div>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
