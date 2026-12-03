@@ -212,12 +212,19 @@ function run({ audio, tracker, notes }) {
     manualTrigger = false;
     for (const lane of pinchRes.events) onPinch(lane, songTime);
 
-    // 4) Logika permainan + auto-miss.
-    for (const ev of engine.update(songTime, audio.duration)) {
-      effects.miss();
-      effects.flash(ev.lane, "#ff0000", 0.8);
+    // 4) Logika permainan + hold note + auto-miss.
+    for (const ev of engine.update(songTime, audio.duration, pinchRes.pressed)) {
       const { x, w } = renderer.laneRect(ev.lane);
-      effects.popup(x + w / 2, renderer.hitY - 70, "MISS", "#ff6b6b");
+      const cx = x + w / 2;
+      if (ev.type === "miss") {
+        effects.miss();
+        effects.flash(ev.lane, "#ff0000", 0.8);
+        effects.popup(cx, renderer.hitY - 70, "MISS", "#ff6b6b");
+      } else if (ev.type === "holdComplete") {
+        effects.burst(cx, renderer.hitY, cfg.LANE_COLORS[ev.lane], 24);
+        effects.flash(ev.lane, cfg.LANE_COLORS[ev.lane], 0.9);
+        effects.popup(cx, renderer.hitY - 70, `+${ev.bonus}`, "#ffd43b");
+      }
     }
     if (engine.state === STATE.START) audio.stopSong();
 

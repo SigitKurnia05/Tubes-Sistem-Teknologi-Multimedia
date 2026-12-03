@@ -177,75 +177,85 @@ export class OverlayRenderer {
     ctx.restore();
   }
 
-  /** Layer 4: tuts jatuh bergaya Piano Tiles (blok tinggi mengilap). */
+  /** Layer 4: tuts jatuh bergaya Piano Tiles (mendukung tuts pendek maupun tahan panjang). */
   drawTiles(f, t) {
     if (f.engine.state === STATE.START || f.engine.state === STATE.RESULT) return;
     const { ctx } = this;
     const tileH = this.H * 0.21;
+    const pxPerSec = this.hitY / this.cfg.LOOKAHEAD_SEC;
     for (const n of f.engine.visibleNotes(f.songTime)) {
-      // y = hitY saat dt = 0; y = 0 saat dt = LOOKAHEAD.
       const dt = n.time - f.songTime;
-      const y = this.hitY - (dt / this.cfg.LOOKAHEAD_SEC) * this.hitY;
+      const y = this.hitY - dt * pxPerSec;
       const { x, w } = this.laneRect(n.lane);
       const tx = x + 2;
       const tw = w - 4;
-      const ty = y - tileH / 2;
       const color = this.laneColor(n.lane, f.fever, t);
+      const isHold = n.duration > 0;
+      const holding = n.status === "HOLDING";
+
+      let ty = y - tileH / 2;
+      let h = tileH;
+      if (isHold) {
+        const tailY = this.hitY - (n.holdEnd - f.songTime) * pxPerSec;
+        const headBottom = y + this.H * 0.04;
+        const clampedBottom = holding ? Math.min(headBottom, this.hitY + this.H * 0.04) : headBottom;
+        ty = tailY;
+        h = Math.max(tileH * 0.7, clampedBottom - ty);
+      }
 
       ctx.save();
-      // Badan tuts: hitam mengilap bergradasi biru gelap (atau warna terang saat Fever).
-      const grad = ctx.createLinearGradient(0, ty, 0, ty + tileH);
-      if (f.fever) {
+      // Badan tuts: hitam mengilap bergradasi biru gelap, atau biru/pelangi menyala saat ditahan/Fever.
+      const grad = ctx.createLinearGradient(0, ty, 0, ty + h);
+      if (holding || f.fever) {
         grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.18, color);
-        grad.addColorStop(1, "#1864ab");
+        grad.addColorStop(0.14, holding ? "#4dabf7" : color);
+        grad.addColorStop(1, holding ? color : "#1864ab");
       } else {
         grad.addColorStop(0, "#0e3a6d");
         grad.addColorStop(0.38, "#070b14");
         grad.addColorStop(1, "#020307");
       }
       ctx.fillStyle = grad;
-      roundRect(ctx, tx, ty, tw, tileH, 4);
+      roundRect(ctx, tx, ty, tw, h, 4);
       ctx.fill();
 
-      // Kilau lengkung di bagian atas tuts seperti Piano Tiles.
+      // Kilau lengkung di bagian atas tuts + aksen warna jalur di tepi bawah.
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = f.fever ? "rgba(255, 255, 255, 0.28)" : "rgba(130, 200, 255, 0.14)";
+      ctx.fillStyle = holding || f.fever ? "rgba(255, 255, 255, 0.28)" : "rgba(130, 200, 255, 0.14)";
       ctx.beginPath();
-      ctx.ellipse(tx + tw / 2, ty + tileH * 0.24, tw * 0.65, tileH * 0.22, 0, Math.PI, Math.PI * 2);
+      ctx.ellipse(tx + tw / 2, ty + Math.min(tileH, h) * 0.24, tw * 0.65, Math.min(tileH, h) * 0.22, 0, Math.PI, Math.PI * 2);
       ctx.fill();
 
-      // Garis aksen warna jalur tipis di tepi bawah tuts agar jalur tetap mudah dibaca.
       ctx.fillStyle = color;
-      ctx.fillRect(tx, ty + tileH - 4, tw, 4);
+      ctx.fillRect(tx, ty + h - 4, tw, 4);
       ctx.restore();
 
       // Garis tepi tuts yang tegas.
-      ctx.strokeStyle = f.fever ? "rgba(255, 255, 255, 0.7)" : "rgba(255, 255, 255, 0.22)";
-      ctx.lineWidth = 1.5;
-      roundRect(ctx, tx, ty, tw, tileH, 4);
+      ctx.strokeStyle = holding || f.fever ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.24)";
+      ctx.lineWidth = holding ? 2.5 : 1.5;
+      roundRect(ctx, tx, ty, tw, h, 4);
       ctx.stroke();
 
-      // Indikator lingkaran & garis vertikal di dalam tuts (motif khas Piano Tiles).
+      // Motif lingkaran & garis vertikal di dalam tuts (memanjang otomatis pada hold note).
       const cx = tx + tw / 2;
-      const cy = ty + tileH * 0.68;
+      const headCy = ty + h - Math.min(tileH * 0.32, h * 0.32);
       const r = Math.max(7, Math.min(tw, tileH) * 0.09);
-      const ringColor = f.fever ? "#ffffff" : "#4dabf7";
+      const ringColor = holding || f.fever ? "#ffffff" : "#4dabf7";
       ctx.strokeStyle = ringColor;
-      ctx.globalAlpha = 0.45;
-      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = holding ? 0.9 : 0.45;
+      ctx.lineWidth = isHold ? 3 : 1.5;
       ctx.beginPath();
-      ctx.moveTo(cx, ty + 4);
-      ctx.lineTo(cx, cy - r);
+      ctx.moveTo(cx, ty + 8);
+      ctx.lineTo(cx, headCy - r);
       ctx.stroke();
 
-      ctx.globalAlpha = 0.9;
+      ctx.globalAlpha = 0.95;
       ctx.shadowColor = ringColor;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = holding ? 16 : 10;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.arc(cx, headCy, r, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }

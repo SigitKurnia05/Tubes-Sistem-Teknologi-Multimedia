@@ -14,23 +14,28 @@ export const STATE = Object.freeze({
 
 /**
  * @typedef {Object} Note
- * @property {number} time Detik dalam lagu.
+ * @property {number} time Detik mulai not dalam lagu.
+ * @property {number} duration Lama tahan dalam detik (0 untuk tuts tap biasa).
+ * @property {number} holdEnd Detik akhir tahan (time + duration).
  * @property {number} lane Jalur 0..3.
- * @property {"PENDING"|"HIT"|"MISS"} status
+ * @property {"PENDING"|"HOLDING"|"HIT"|"MISS"} status
  * @property {"PERFECT"|"GOOD"|null} judgement
+ * @property {number} holdProgress Progres tahan 0..1 untuk tuts panjang.
  */
 
 /**
  * @typedef {Object} GameEvent
- * @property {"hit"|"miss"|"empty"} type
+ * @property {"hit"|"miss"|"empty"|"holdComplete"} type
  * @property {number} lane
  * @property {"PERFECT"|"GOOD"} [judgement]
  * @property {number} [dt] Selisih waktu pinch terhadap not (detik, + = terlambat).
+ * @property {boolean} [isHold] true jika not memiliki durasi tahan.
+ * @property {number} [bonus] Tambahan skor saat tahan selesai penuh.
  */
 
 /**
  * Ubah JSON beatmap menjadi daftar Note terurut.
- * Menerima format array `[{time, lane}]` atau objek `{notes:[{time, lane}]}`, lane 1..4.
+ * Menerima format array `[{time, lane, duration?}]` atau objek `{notes:[...]}`, lane 1..4.
  * @param {any} json
  * @returns {Note[]}
  */
@@ -39,7 +44,18 @@ export function parseBeatmap(json) {
   if (!Array.isArray(raw)) throw new Error("Format beatmap tidak dikenali.");
   return raw
     .filter((n) => Number.isFinite(n.time) && n.lane >= 1 && n.lane <= 4)
-    .map((n) => ({ time: n.time, lane: n.lane - 1, status: "PENDING", judgement: null }))
+    .map((n) => {
+      const duration = Number.isFinite(n.duration) && n.duration > 0.05 ? n.duration : 0;
+      return {
+        time: n.time,
+        duration,
+        holdEnd: n.time + duration,
+        lane: n.lane - 1,
+        status: "PENDING",
+        judgement: null,
+        holdProgress: 0,
+      };
+    })
     .sort((a, b) => a.time - b.time);
 }
 
@@ -60,6 +76,7 @@ export class TileEngine {
     for (const n of this.notes) {
       n.status = "PENDING";
       n.judgement = null;
+      n.holdProgress = 0;
     }
     this.score = 0;
     this.combo = 0;
@@ -82,30 +99,52 @@ export class TileEngine {
   }
 
   /**
-   * Perbarui state dan tandai not yang lewat batas sebagai MISS (auto-miss).
+   * Perbarui state, progres hold note, dan tandai not yang lewat batas sebagai MISS (auto-miss).
    * @param {number} songTime Detik lagu (negatif saat hitung mundur).
    * @param {number} songDuration
-   * @returns {GameEvent[]} Event miss pada frame ini.
+   * @param {boolean[]} [pressedLanes] Status jari sedang menjepit tiap jalur (0..3).
+   * @returns {GameEvent[]} Event miss / holdComplete pada frame ini.
    */
-  update(songTime, songDuration) {
+  update(songTime, songDuration, pressedLanes = [false, false, false, false]) {
     const events = [];
     if (this.state === STATE.COUNTDOWN && songTime >= 0) this.state = STATE.PLAYING;
     if (this.state !== STATE.PLAYING && this.state !== STATE.COUNTDOWN) return events;
 
+    const inputTime = songTime - this.cfg.INPUT_OFFSET;
     for (let i = this._nextIdx; i < this.notes.length; i++) {
       const n = this.notes[i];
-      if (n.time - songTime > 0) break; // not berikutnya belum sampai
+      if (n.time - songTime > 0 && n.status === "PENDING") break; // not berikutnya belum sampai
       if (n.status === "PENDING" && songTime - n.time > this.cfg.HIT_WINDOW_GOOD) {
         n.status = "MISS";
         this.counts.MISS++;
         this.combo = 0;
         events.push({ type: "miss", lane: n.lane });
+      } else if (n.status === "HOLDING") {
+        n.holdProgress = Math.max(0, Math.min(1, (inputTime - n.time) / n.duration));
+        const reachedEnd = inputTime >= n.holdEnd - 0.08;
+        const stillPressed = !!pressedLanes[n.lane];
+        if (reachedEnd) {
+          n.status = "HIT";
+          n.holdProgress = 1;
+          const fever = this.isFever(songTime) ? this.cfg.FEVER_MULTIPLIER : 1;
+          const bonus = Math.round(this.cfg.SCORE_PERFECT * 0.5 * fever);
+          this.score += bonus;
+          events.push({ type: "holdComplete", lane: n.lane, bonus });
+        } else if (!stillPressed && inputTime > n.time + 0.08) {
+          // Dilepas lebih awal: tetap tercatat HIT dari awal tekan, tanpa bonus tahan penuh.
+          n.status = "HIT";
+        }
       }
     }
-    while (this._nextIdx < this.notes.length && this.notes[this._nextIdx].status !== "PENDING") this._nextIdx++;
+    while (
+      this._nextIdx < this.notes.length &&
+      (this.notes[this._nextIdx].status === "HIT" || this.notes[this._nextIdx].status === "MISS")
+    ) {
+      this._nextIdx++;
+    }
 
-    const lastNote = this.notes.length ? this.notes[this.notes.length - 1].time : 0;
-    const endTime = Math.max(songDuration, lastNote + this.cfg.HIT_WINDOW_GOOD) + 0.5;
+    const lastEnd = this.notes.reduce((m, n) => Math.max(m, n.holdEnd), 0);
+    const endTime = Math.max(songDuration, lastEnd + this.cfg.HIT_WINDOW_GOOD) + 0.5;
     if (this.state === STATE.PLAYING && songTime > endTime) this.state = STATE.RESULT;
     return events;
   }
@@ -134,8 +173,10 @@ export class TileEngine {
 
     const dt = t - best.time;
     const judgement = Math.abs(dt) <= this.cfg.HIT_WINDOW_PERFECT ? "PERFECT" : "GOOD";
-    best.status = "HIT";
+    const isHold = best.duration > 0;
+    best.status = isHold ? "HOLDING" : "HIT";
     best.judgement = judgement;
+    best.holdProgress = 0;
     this.counts[judgement]++;
     this.combo++;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
@@ -146,7 +187,7 @@ export class TileEngine {
     this.score += Math.round(base * comboBonus * fever);
     if (!this.isFever(songTime)) this.feverGauge = Math.min(1, this.feverGauge + this.cfg.FEVER_GAIN_PER_HIT);
 
-    return { type: "hit", lane, judgement, dt };
+    return { type: "hit", lane, judgement, dt, isHold };
   }
 
   /** @returns {boolean} gauge Fever penuh dan siap diaktifkan. */
@@ -190,7 +231,7 @@ export class TileEngine {
     for (let i = this._nextIdx; i < this.notes.length; i++) {
       const n = this.notes[i];
       if (n.time - songTime > this.cfg.LOOKAHEAD_SEC) break;
-      if (n.status === "PENDING") out.push(n);
+      if (n.status === "PENDING" || n.status === "HOLDING") out.push(n);
     }
     return out;
   }
