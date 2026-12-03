@@ -1,5 +1,3 @@
-# Deploy folder pinch-the-beat/ ke GitHub Pages setiap push ke main.
-# Aktifkan sekali: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
 name: Deploy ke GitHub Pages
 
 on:
@@ -23,10 +21,17 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: pinch-the-beat
-      - id: deployment
+
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
