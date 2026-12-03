@@ -93,7 +93,7 @@ Alat bantu pembuat beatmap tersedia di `http://localhost:8080/tools/tap-to-recor
 | --- | --- | --- |
 | Sigit Kurnia Hartawan (`123140033`) | [@SigitKurnia05](https://github.com/SigitKurnia05) | Hand tracking (`js/tracking/`), integrasi main loop (`js/main.js`), CI/CD GitHub Pages |
 | Bayu | [@bayybrigas04](https://github.com/bayybrigas04) | Engine permainan & hold note (`js/filter/tileEngine.js`), efek partikel & renderer Piano Tiles (`js/filter/`) |
-| Muhammad Romadhon Santoso | — | Halaman web & styling (`index.html`, `css/style.css`), mesin audio & beat analyzer (`js/audio/`), perekam (`js/recorder/`), perf monitor (`js/utils/`), aset audio & beatmap |
+| Muhammad Romadhon Santoso | [https://github.com/rmdmsantoso](https://github.com/rmdnsantoso) | Halaman web & styling (`index.html`, `css/style.css`), mesin audio & beat analyzer (`js/audio/`), perekam (`js/recorder/`), perf monitor (`js/utils/`), aset audio & beatmap |
 
 ---
 
