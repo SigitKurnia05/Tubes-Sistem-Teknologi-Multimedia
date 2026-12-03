@@ -16,7 +16,7 @@ export const CONFIG = Object.freeze({
   /** Model resmi Hand Landmarker (float16). */
   HAND_MODEL_URL:
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-  BGM_URL: "assets/audio/bgm.mp3",
+  BGM_URL: "assets/audio/lagu.wav",
   SFX_HIT_URL: "assets/audio/sfx_hit.wav",
   SFX_MISS_URL: "assets/audio/sfx_miss.wav",
   BEATMAP_URL: "assets/beatmaps/song1.json",

@@ -9,7 +9,7 @@
 
 /** Pemetaan tombol keyboard ke jalur 1..4. */
 const KEY_TO_LANE = { d: 1, f: 2, j: 3, k: 4, 1: 1, 2: 2, 3: 3, 4: 4 };
-const DEFAULT_BGM_URL = "../assets/audio/bgm.mp3";
+const DEFAULT_BGM_URL = "../assets/audio/lagu.wav";
 
 const $ = (id) => document.getElementById(id);
 /** @type {AudioContext | null} */
