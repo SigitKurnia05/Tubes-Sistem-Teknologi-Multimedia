@@ -13,7 +13,8 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
   - Jalur 2: Ibu jari + **Jari Tengah**
   - Jalur 3: Ibu jari + **Jari Manis**
   - Jalur 4: Ibu jari + **Kelingking**
-- **Tuts Bergaya Piano Tiles & Hold Note**: Mendukung ketukan pendek (*tap*) maupun ketukan panjang (*hold*) yang mengikuti gema nada piano pada lagu.
+- **Tuts Bergaya Piano Tiles & Hold Note**: Mendukung ketukan pendek (*tap*) maupun ketukan panjang (*hold*) yang mengikuti irama lagu.
+- **Pilih Lagu (Multi-Lagu)**: Pemain dapat memilih lagu langsung di layar intro maupun berpindah lagu kapan saja lewat *dropdown* di *toolbar* tanpa memuat ulang halaman (*River Flows in You* 79,5 BPM & *Hindia — Everything U Are* 105 BPM), lengkap dengan jeda *echo* Fever yang otomatis menyesuaikan BPM lagu aktif.
 - **Gestur Telapak Terbuka (✋)**: Tahan telapak tangan terbuka selama `0,4` detik untuk memulai lagu, mengaktifkan **Fever Mode** saat *gauge* penuh, atau main lagi di layar hasil.
 - **Mulai Ulang & Menu**: tombol **↻ Mulai Ulang** (`Enter`) mengulang lagu dari awal kapan saja, **⌂ Menu** (`Esc`) kembali ke layar awal.
 - **Rekam Video Bersuara**: Hasil kanvas (kamera + filter + HUD) digabung langsung dengan keluaran audio Web Audio API menjadi file `.webm` / `.mp4` di perangkat pengguna.
@@ -31,7 +32,7 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
 
 ## Cara Bermain
 
-1. Buka aplikasi di **Chrome / Edge** lalu klik **▶ Mulai Kamera** dan izinkan akses kamera.
+1. Buka aplikasi di **Chrome / Edge**, pilih lagu yang diinginkan, lalu klik **▶ Mulai Kamera** dan izinkan akses kamera (lagu juga dapat diganti kapan saja melalui *dropdown* di *toolbar* bawah).
 2. Posisikan satu tangan menghadap kamera sekitar `40–80 cm` dari layar dengan pencahayaan yang cukup.
 3. Tahan **telapak tangan terbuka ✋** (atau tekan `Spasi`) untuk memulai hitung mundur 3 detik.
 4. Jepit ibu jari dengan jari yang sesuai saat tuts menyentuh garis bawah; tahan jepitan pada tuts panjang hingga garis ekornya selesai.
@@ -56,7 +57,7 @@ PinchDetector: d_norm = |tip_i - tip_4| / |lm9 - lm0|    PalmGestureDetector
           │ event pinch & status hold                             │ trigger start / Fever
           ▼                                                       ▼
 AudioContext.currentTime ─► songTime ─► TileEngine (hit-window, hold note, skor, Fever)
-BGM (lagu.wav) ─► AnalyserNode ─► BeatAnalyzer (FFT 130-400 Hz + RMS + EMA) ──┐
+BGM (River In You.wav / Hindia.wav) ─► AnalyserNode ─► BeatAnalyzer (FFT 130-400 Hz + RMS + EMA) ──┐
           │                                                                    │
           ▼                                                                    ▼
   EffectSystem + OverlayRenderer (Canvas 8 layer bergaya Piano Tiles) ◄────────┘
@@ -104,6 +105,7 @@ Alat bantu pembuat beatmap tersedia di `http://localhost:8080/tools/tap-to-recor
 | --- | --- | --- |
 | **1** | 19 – 26 Nov 2026 | **Perancangan Konsep & Mekanisme:** Diskusi kelompok menentukan judul **"Pinch the Beat"**, merumuskan konsep filter interaktif bergaya *Piano Tiles* tanpa sentuhan berbasis webcam (21 landmark tangan MediaPipe), merancang mekanisme *Pinch-to-Tap* 4 jalur (telunjuk, tengah, manis, kelingking terhadap ibu jari) beserta alasan teknis dibanding *air-tap*, merancang *scale-invariant normalization*, *hysteresis*, *closest-finger lock*, gestur telapak terbuka untuk mulai & Fever Mode, memilih lagu latar *River Flows in You*, serta inisialisasi repositori GitHub. |
 | **2** | 27 Nov – 3 Des 2026 | **Implementasi Penuh Aplikasi Web (HTML/CSS/JS), Audio, & Deployment:**<br>• Memigrasikan rancangan proyek ke aplikasi web murni (ES Module tanpa *build step*) dan menyiapkan workflow deployment otomatis ke GitHub Pages.<br>• Membangun modul **Tracking** (`camera.js`, `handTracker.js`, `geometry.js`, `pinchDetector.js`, `gestureDetector.js`) dengan `requestVideoFrameCallback` untuk pengukuran latensi.<br>• Membangun modul **Filter & UI** (`tileEngine.js`, `effects.js`, `overlayRenderer.js`) dengan tampilan tuts bergaya *Piano Tiles*, dukungan *hold note* (`duration`), sistem skor/combo/Fever, serta panel HUD FPS dan latensi (`perfMonitor.js`).<br>• Membangun modul **Audio & Perekaman** (`audioEngine.js`, `beatAnalyzer.js`, `synth.js`, `recorder.js`) serta alat `tap-to-record.html` untuk pemetaan ketukan.<br>• Menyiapkan aset BGM `lagu.wav` (±73 detik), menyusun beatmap `song1.json` (83 not, 14 *hold note*) dan `song1_dummy.json` (32 not, 8 *hold note*) berdasarkan analisa energi lagu.<br>• Melakukan integrasi, perbaikan *stacking* UI tombol mulai kamera (`css/style.css`), serta menonaktifkan SFX hit/miss agar permainan terasa natural mengikuti musik piano. |
+| **3** | 4 – 8 Des 2026 | **Penambahan Fitur Pilih Lagu & Lagu Kedua (Hindia):**<br>• Menambahkan katalog lagu `CONFIG.SONGS` (`js/config.js`), kartu **Pilih Lagu** di layar intro, *dropdown* ganti lagu tanpa *reload* di *toolbar*, serta tampilan judul lagu aktif pada layar *Start* & *Result*.<br>• Menyesuaikan aset lagu pertama menjadi `River In You.wav` dan menambahkan lagu kedua `Hindia.wav` (potongan 73 detik, 44,1 kHz stereo WAV) beserta beatmap `song2.json` (116 not, 9 *hold note*, 105 BPM mengikuti ketukan bass/kick drum) dan penyesuaian dinamis jeda *echo* Fever (`setEchoDelay`).<br>• Memperbarui alat `tools/tap-to-record.html` agar mendukung pemilihan lagu preset langsung dari `CONFIG.SONGS`. |
 
 ---
 
@@ -115,15 +117,15 @@ pinch-the-beat/
 ├── css/style.css                # Tata letak stage, layar intro, & tombol rekam
 ├── js/
 │   ├── main.js                  # Integrasi pipeline & main loop
-│   ├── config.js                # Konstanta kalibrasi (threshold, hit-window, offset, path aset)
+│   ├── config.js                # Konstanta kalibrasi (threshold, hit-window, offset, daftar lagu `SONGS`)
 │   ├── tracking/                # camera.js, handTracker.js, geometry.js, pinchDetector.js, gestureDetector.js
 │   ├── filter/                  # tileEngine.js, effects.js, overlayRenderer.js
 │   ├── audio/                   # audioEngine.js, beatAnalyzer.js, synth.js
 │   ├── recorder/                # recorder.js (MediaRecorder canvas + Web Audio)
 │   └── utils/                   # perfMonitor.js (FPS rata-rata/p5 & latensi rata-rata/p95)
 ├── assets/
-│   ├── audio/lagu.wav           # BGM (River Flows in You, ±73 detik)
-│   └── beatmaps/                # song1.json & song1_dummy.json
+│   ├── audio/                   # River In You.wav (73 dtk) & Hindia.wav (73 dtk)
+│   └── beatmaps/                # song1.json, song2.json, & song1_dummy.json
 └── tools/                       # tap-to-record.html & tapToRecord.js
 ```
 
@@ -141,6 +143,7 @@ Semua pemrosesan kamera berjalan sepenuhnya secara lokal di browser pengguna. Ti
 - Koneksi internet dibutuhkan saat pertama membuka aplikasi untuk memuat runtime & model MediaPipe dari CDN.
 
 ### Sumber Aset & Lisensi
-- **BGM — *"River Flows in You"***: Karya komposer **Yiruma** (album *First Love*, 2001). Seluruh hak cipta dimiliki oleh pemegang haknya (**All Rights Reserved** — Yiruma / Stomp Music / Sony Music Entertainment). File audio (`lagu.wav`, potongan ±73 detik) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
+- **BGM 1 — *"River Flows in You"***: Karya komposer **Yiruma** (album *First Love*, 2001). Seluruh hak cipta dimiliki oleh pemegang haknya (**All Rights Reserved** — Yiruma / Stomp Music / Sony Music Entertainment). File audio (`River In You.wav`, potongan 73 detik) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
+- **BGM 2 — *"Everything U Are"***: Karya **Hindia** (Baskara Putra / Sun Eater). Seluruh hak cipta dimiliki oleh pemegang haknya (**All Rights Reserved**). File audio (`Hindia.wav`, potongan 73 detik) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
 - **MediaPipe Hand Landmarker**: Dikembangkan oleh Google, dilisensikan di bawah **Apache License 2.0**, dimuat melalui CDN jsDelivr dan Google Storage.
 - **Audio Cadangan**: Disintesis secara lokal menggunakan Web Audio API (`js/audio/synth.js`) apabila file audio tidak tersedia.
