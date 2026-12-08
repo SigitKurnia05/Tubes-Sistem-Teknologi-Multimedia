@@ -68,6 +68,33 @@ export const CONFIG = Object.freeze({
       beatmapUrl: "assets/beatmaps/song5.json",
       echoDelaySec: 0.242,
     },
+    {
+      id: "dps",
+      title: "DPS",
+      subtitle: "Weird Genius · 120 BPM · 80 dtk",
+      bpm: 120,
+      bgmUrl: "assets/audio/DPS.wav",
+      beatmapUrl: "assets/beatmaps/song6.json",
+      echoDelaySec: 0.25,
+    },
+    {
+      id: "inshallah",
+      title: "inshallah",
+      subtitle: "bbno$ · 126 BPM · 76 dtk",
+      bpm: 126,
+      bgmUrl: "assets/audio/Inshallah.wav",
+      beatmapUrl: "assets/beatmaps/song7.json",
+      echoDelaySec: 0.238,
+    },
+    {
+      id: "the-fox",
+      title: "what does the fox say",
+      subtitle: "Ylvis · 128 BPM · 75 dtk",
+      bpm: 128,
+      bgmUrl: "assets/audio/What Does the Fox Say.wav",
+      beatmapUrl: "assets/beatmaps/song8.json",
+      echoDelaySec: 0.234,
+    },
   ],
 
   // ---------- Kamera ----------

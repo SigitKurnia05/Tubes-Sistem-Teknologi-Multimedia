@@ -19,6 +19,7 @@ import { BeatAnalyzer } from "./audio/beatAnalyzer.js";
 import { STATE, TileEngine, parseBeatmap } from "./filter/tileEngine.js";
 import { EffectSystem } from "./filter/effects.js";
 import { OverlayRenderer } from "./filter/overlayRenderer.js";
+import { Stage } from "./filter/stage.js";
 import { Recorder } from "./recorder/recorder.js";
 import { PerfMonitor } from "./utils/perfMonitor.js";
 
@@ -150,6 +151,7 @@ function run({ audio, tracker, notes, initialSong }) {
   const engine = new TileEngine(notes, cfg);
   const effects = new EffectSystem();
   const renderer = new OverlayRenderer(canvas, cfg, effects);
+  const stage = new Stage(canvas, cfg);
   const recorder = new Recorder(canvas, audio.recordStream, cfg.RECORD_FPS);
   const perf = new PerfMonitor();
 
@@ -253,6 +255,8 @@ function run({ audio, tracker, notes, initialSong }) {
     if (tip) effects.burst(tip.x * canvas.width, tip.y * canvas.height, cfg.THUMB_COLOR, 14);
     effects.popup(pad.x, pad.y - 80, res.judgement, res.judgement === "PERFECT" ? "#ffd43b" : "#74c0fc");
     effects.flash(lane, cfg.LANE_COLORS[lane], 1);
+    // Lapisan panggung: lampu sorot, simfoni partikel, dan tingkat combo.
+    stage.onHit(lane, engine.combo, fever, pad);
 
     // EFEK REWARD 10× COMBO TANPA MISS: sambut kemunculan maskot & warna semangat!
     if (engine.combo === cfg.MASCOT_COMBO_THRESHOLD) {
@@ -357,6 +361,13 @@ function run({ audio, tracker, notes, initialSong }) {
       recording: recorder.isRecording, debug, inputOffset: cfg.INPUT_OFFSET,
       usingFallbackBgm: audio.usingFallbackBgm, song: currentSong, loadingSong,
     });
+
+    // 6b) Lapisan panggung (lampu sorot, partikel, maskot) digambar setelah
+    // renderer utama, hanya selama permainan berjalan.
+    stage.update(dt, beat, fever);
+    if (engine.state === STATE.PLAYING || engine.state === STATE.COUNTDOWN) {
+      stage.draw(performance.now() / 1000, beat, fever);
+    }
 
     // 7) Latensi: dari frame kamera ditangkap sampai hasilnya selesai digambar.
     if (frameT0 !== null) perf.addLatency(performance.now() - frameT0, pinchRes.events.length > 0);
