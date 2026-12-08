@@ -57,7 +57,7 @@ export const CONFIG = Object.freeze({
     {
       id: "yamko-rambe-yamko",
       title: "Yamko Rambe Yamko",
-      subtitle: "124 BPM · 82 dtk",
+      subtitle: "124 BPM · 85 dtk",
       bgmUrl: "assets/audio/Yamko Rambe Yamko.wav",
       beatmapUrl: "assets/beatmaps/song5.json",
       echoDelaySec: 0.242,
