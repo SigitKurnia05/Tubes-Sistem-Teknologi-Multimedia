@@ -14,14 +14,19 @@
 </head>
 <body>
   <h1>Tap-to-Record Beatmap</h1>
-  <p>Pilih file lagu (atau biarkan kosong untuk memakai <code>assets/audio/lagu.wav</code>), klik Mulai, lalu tekan
-    <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> (atau <kbd>1</kbd>–<kbd>4</kbd>) mengikuti ketukan piano.
-    Hasil disimpan sebagai <code>song1.json</code> lalu taruh di <code>assets/beatmaps/</code>.</p>
-  <input type="file" id="file" accept="audio/*" />
+  <p>Pilih lagu preset (atau unggah file audio sendiri), klik Mulai, lalu tekan
+    <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> (atau <kbd>1</kbd>–<kbd>4</kbd>) mengikuti ketukan lagu.
+    Hasil disimpan sebagai JSON lalu taruh di <code>assets/beatmaps/</code>.</p>
+  <p>
+    <label for="preset">Lagu preset: </label>
+    <select id="preset"></select>
+    &nbsp;atau file lokal:
+    <input type="file" id="file" accept="audio/*" />
+  </p>
   <p>
     <button id="start">▶ Mulai</button>
     <button id="stop">⏹ Stop</button>
-    <button id="download">💾 Unduh song1.json</button>
+    <button id="download">💾 Unduh Beatmap JSON</button>
   </p>
   <div class="lanes">
     <div class="lane" data-lane="1">1 · D</div>

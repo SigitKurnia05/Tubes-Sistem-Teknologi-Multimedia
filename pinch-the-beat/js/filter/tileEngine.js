@@ -101,6 +101,17 @@ export class TileEngine {
   }
 
   /**
+   * Ganti daftar not ketika pemain berpindah lagu.
+   * @param {Note[]} notes
+   */
+  setNotes(notes) {
+    this.notes = notes;
+    this.lastNoteEnd = notes.reduce((m, n) => Math.max(m, n.holdEnd), 0);
+    this.reset();
+    this.state = STATE.START;
+  }
+
+  /**
    * Perbarui state, progres hold note, dan tandai not yang lewat batas sebagai MISS (auto-miss).
    * @param {number} songTime Detik lagu (negatif saat hitung mundur).
    * @param {number} songDuration

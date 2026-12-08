@@ -20,6 +20,10 @@
           <li>✋ Tahan telapak terbuka: mulai / aktifkan <b>Fever</b> saat gauge penuh</li>
           <li>Keyboard: <kbd>Spasi</kbd> mulai/Fever · <kbd>Enter</kbd> mulai ulang · <kbd>Esc</kbd> menu · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> kalibrasi offset</li>
         </ul>
+        <div class="song-picker" role="radiogroup" aria-label="Pilih lagu">
+          <span class="song-picker-label">Pilih Lagu:</span>
+          <div id="songCards" class="song-cards"></div>
+        </div>
         <button id="startBtn" type="button">▶ Mulai Kamera</button>
         <p id="status" class="status"></p>
         <p class="privacy">Semua proses berjalan di browser Anda. Video kamera tidak diunggah ke server mana pun;
@@ -27,6 +31,7 @@
       </section>
     </div>
     <div class="toolbar">
+      <select id="songSelect" class="song-select" aria-label="Pilih lagu" hidden></select>
       <button id="restartBtn" class="secondary" type="button" hidden>↻ Mulai Ulang</button>
       <button id="menuBtn" class="secondary" type="button" hidden>⌂ Menu</button>
       <button id="recBtn" type="button" hidden>⏺ Rekam</button>

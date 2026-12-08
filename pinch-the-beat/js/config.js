@@ -16,9 +16,29 @@ export const CONFIG = Object.freeze({
   /** Model resmi Hand Landmarker (float16). */
   HAND_MODEL_URL:
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-  BGM_URL: "assets/audio/lagu.wav",
+  BGM_URL: "assets/audio/River In You.wav",
   BEATMAP_URL: "assets/beatmaps/song1.json",
   BEATMAP_FALLBACK_URL: "assets/beatmaps/song1_dummy.json",
+
+  /** Daftar lagu yang bisa dipilih pemain. Tambahkan entri baru di sini untuk menambah lagu. */
+  SONGS: [
+    {
+      id: "river-in-you",
+      title: "River Flows in You",
+      subtitle: "79.5 BPM · ~73 dtk",
+      bgmUrl: "assets/audio/River In You.wav",
+      beatmapUrl: "assets/beatmaps/song1.json",
+      echoDelaySec: 0.377,
+    },
+    {
+      id: "hindia",
+      title: "Hindia",
+      subtitle: "105 BPM · 73 dtk",
+      bgmUrl: "assets/audio/Hindia.wav",
+      beatmapUrl: "assets/beatmaps/song2.json",
+      echoDelaySec: 0.286,
+    },
+  ],
 
   // ---------- Kamera ----------
   CAMERA_WIDTH: 1280,

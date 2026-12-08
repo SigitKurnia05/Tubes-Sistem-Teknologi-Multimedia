@@ -149,4 +149,15 @@ export class AudioEngine {
   setEcho(on) {
     this.echoWet.gain.setTargetAtTime(on ? 0.45 : 0, this.ctx.currentTime, 0.05);
   }
+
+  /**
+   * Ubah jeda echo Fever agar tetap sinkron dengan BPM lagu yang dipilih.
+   * @param {number} delaySec
+   */
+  setEchoDelay(delaySec) {
+    this.echoDelaySec = delaySec;
+    if (this.delay && this.ctx) {
+      this.delay.delayTime.setValueAtTime(delaySec, this.ctx.currentTime);
+    }
+  }
 }

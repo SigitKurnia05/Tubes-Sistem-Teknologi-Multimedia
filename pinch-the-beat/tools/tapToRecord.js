@@ -7,9 +7,10 @@
  * outputLatency, sehingga sama dengan basis waktu yang dipakai game.
  */
 
+import { CONFIG } from "../js/config.js";
+
 /** Pemetaan tombol keyboard ke jalur 1..4. */
 const KEY_TO_LANE = { d: 1, f: 2, j: 3, k: 4, 1: 1, 2: 2, 3: 3, 4: 4 };
-const DEFAULT_BGM_URL = "../assets/audio/lagu.wav";
 
 const $ = (id) => document.getElementById(id);
 /** @type {AudioContext | null} */
@@ -19,13 +20,22 @@ let startAt = 0;
 /** @type {{time:number, lane:number}[]} */
 let notes = [];
 
+for (const song of CONFIG.SONGS) {
+  const opt = document.createElement("option");
+  opt.value = `../${song.bgmUrl}`;
+  opt.dataset.name = song.beatmapUrl.split("/").pop() || `${song.id}.json`;
+  opt.textContent = `${song.title} (${song.subtitle})`;
+  $("preset").appendChild(opt);
+}
+
 /**
- * Ambil lagu dari file yang dipilih, atau dari URL default.
+ * Ambil lagu dari file yang dipilih, atau dari preset yang dipilih.
  * @returns {Promise<AudioBuffer>}
  */
 async function loadSong() {
   const file = $("file").files[0];
-  const data = file ? await file.arrayBuffer() : await (await fetch(DEFAULT_BGM_URL)).arrayBuffer();
+  const presetUrl = $("preset").value || `../${CONFIG.BGM_URL}`;
+  const data = file ? await file.arrayBuffer() : await (await fetch(presetUrl)).arrayBuffer();
   return ctx.decodeAudioData(data);
 }
 
@@ -64,10 +74,13 @@ $("stop").onclick = () => {
 };
 
 $("download").onclick = () => {
-  const blob = new Blob([JSON.stringify({ title: "song1", notes }, null, 1)], { type: "application/json" });
+  const sel = $("preset").selectedOptions[0];
+  const filename = sel?.dataset.name || "song.json";
+  const title = filename.replace(/\.json$/i, "");
+  const blob = new Blob([JSON.stringify({ title, notes }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "song1.json";
+  a.download = filename;
   a.click();
 };
 

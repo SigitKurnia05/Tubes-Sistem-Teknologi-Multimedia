@@ -28,6 +28,8 @@ import { STATE } from "./tileEngine.js";
  * @property {boolean} debug
  * @property {number} inputOffset
  * @property {boolean} usingFallbackBgm
+ * @property {{title:string, subtitle?:string, bgmUrl?:string}} [song]
+ * @property {boolean} [loadingSong]
  */
 
 export class OverlayRenderer {
@@ -422,19 +424,33 @@ export class OverlayRenderer {
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff";
     if (e.state === STATE.START) {
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
-      ctx.fillRect(0, H * 0.22, W, H * 0.4);
+      ctx.fillStyle = "rgba(0,0,0,0.48)";
+      ctx.fillRect(0, H * 0.2, W, H * 0.45);
       ctx.fillStyle = "#fff";
       ctx.font = "800 64px system-ui, sans-serif";
-      ctx.fillText("Pinch the Beat", W / 2, H * 0.32);
-      ctx.font = "500 24px system-ui, sans-serif";
-      ctx.fillText("Jepit ibu jari dengan telunjuk / tengah / manis / kelingking untuk menekan jalur 1–4", W / 2, H * 0.42);
-      ctx.fillText("Tahan telapak terbuka ✋ untuk mulai  (atau tekan Spasi)", W / 2, H * 0.49);
-      if (f.usingFallbackBgm) {
-        const bgmName = this.cfg.BGM_URL.split("/").pop() || "BGM";
+      ctx.fillText("Pinch the Beat", W / 2, H * 0.3);
+      if (f.song) {
+        ctx.font = "700 24px system-ui, sans-serif";
+        ctx.fillStyle = "#ffd43b";
+        const sub = f.song.subtitle ? `  ·  ${f.song.subtitle}` : "";
+        ctx.fillText(`♪ ${f.song.title}${sub}`, W / 2, H * 0.38);
+      }
+      ctx.fillStyle = "#fff";
+      ctx.font = "500 22px system-ui, sans-serif";
+      ctx.fillText("Jepit ibu jari dengan telunjuk / tengah / manis / kelingking untuk menekan jalur 1–4", W / 2, H * 0.46);
+      ctx.fillText(
+        f.loadingSong
+          ? "Memuat audio & beatmap lagu…"
+          : "Tahan telapak terbuka ✋ untuk mulai  (atau tekan Spasi)",
+        W / 2,
+        H * 0.53,
+      );
+      if (f.usingFallbackBgm && !f.loadingSong) {
+        const bgmUrl = f.song?.bgmUrl || this.cfg.BGM_URL;
+        const bgmName = bgmUrl.split("/").pop() || "BGM";
         ctx.font = "400 16px system-ui, sans-serif";
         ctx.fillStyle = "#ffd43b";
-        ctx.fillText(`${bgmName} belum ada — memakai musik sintetis untuk uji coba`, W / 2, H * 0.56);
+        ctx.fillText(`${bgmName} belum ada — memakai musik sintetis untuk uji coba`, W / 2, H * 0.6);
       }
     } else if (e.state === STATE.COUNTDOWN) {
       ctx.font = "800 140px system-ui, sans-serif";
@@ -442,11 +458,17 @@ export class OverlayRenderer {
     } else if (e.state === STATE.RESULT) {
       const s = f.perf.summary();
       ctx.fillStyle = "rgba(0,0,0,0.65)";
-      ctx.fillRect(W * 0.2, H * 0.12, W * 0.6, H * 0.66);
+      ctx.fillRect(W * 0.2, H * 0.11, W * 0.6, H * 0.68);
       ctx.fillStyle = "#fff";
-      ctx.font = "800 52px system-ui, sans-serif";
-      ctx.fillText(`Skor ${e.score}`, W / 2, H * 0.22);
-      ctx.font = "500 24px system-ui, sans-serif";
+      ctx.font = "800 50px system-ui, sans-serif";
+      ctx.fillText(`Skor ${e.score}`, W / 2, H * 0.2);
+      if (f.song) {
+        ctx.font = "600 20px system-ui, sans-serif";
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillText(`♪ ${f.song.title}`, W / 2, H * 0.265);
+      }
+      ctx.fillStyle = "#fff";
+      ctx.font = "500 23px system-ui, sans-serif";
       const lines = [
         `Akurasi ${e.accuracy.toFixed(1)}%   ·   Max combo ${e.maxCombo}`,
         `Perfect ${e.counts.PERFECT}   ·   Good ${e.counts.GOOD}   ·   Miss ${e.counts.MISS}`,
@@ -454,7 +476,7 @@ export class OverlayRenderer {
         `Latensi rata-rata ${s.latAvg.toFixed(0)} ms   ·   p95 ${s.latP95.toFixed(0)} ms   ·   pinch ${s.pinchLatAvg.toFixed(0)} ms`,
         "Tahan telapak terbuka ✋ untuk main lagi",
       ];
-      lines.forEach((l, i) => ctx.fillText(l, W / 2, H * (0.33 + i * 0.08)));
+      lines.forEach((l, i) => ctx.fillText(l, W / 2, H * (0.35 + i * 0.08)));
     }
     ctx.restore();
   }

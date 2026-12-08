@@ -32,16 +32,57 @@ const el = {
   recBtn: document.getElementById("recBtn"),
   restartBtn: document.getElementById("restartBtn"),
   menuBtn: document.getElementById("menuBtn"),
+  songCards: document.getElementById("songCards"),
+  songSelect: /** @type {HTMLSelectElement} */ (document.getElementById("songSelect")),
   intro: document.getElementById("intro"),
   status: document.getElementById("status"),
 };
 
+/** Lagu yang sedang dipilih (default: lagu pertama di CONFIG.SONGS). */
+let selectedSong = cfg.SONGS[0];
+
+/** Isi kartu pilihan lagu di layar intro & dropdown di toolbar dari CONFIG.SONGS. */
+function initSongSelector() {
+  el.songCards.innerHTML = "";
+  el.songSelect.innerHTML = "";
+  for (const song of cfg.SONGS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "song-card";
+    btn.dataset.songId = song.id;
+    btn.setAttribute("role", "radio");
+    btn.innerHTML = `<span class="song-card-title">♪ ${song.title}</span><span class="song-card-sub">${song.subtitle}</span>`;
+    btn.addEventListener("click", () => {
+      selectedSong = song;
+      syncSongUi();
+    });
+    el.songCards.appendChild(btn);
+
+    const opt = document.createElement("option");
+    opt.value = song.id;
+    opt.textContent = `♪ ${song.title}`;
+    el.songSelect.appendChild(opt);
+  }
+  syncSongUi();
+}
+
+/** Sinkronkan tampilan pilihan lagu antara kartu intro dan dropdown toolbar. */
+function syncSongUi() {
+  for (const card of el.songCards.querySelectorAll(".song-card")) {
+    const active = card.dataset.songId === selectedSong.id;
+    card.classList.toggle("active", active);
+    card.setAttribute("aria-checked", String(active));
+  }
+  el.songSelect.value = selectedSong.id;
+}
+
 /**
- * Muat beatmap final; jika belum ada, pakai beatmap dummy.
+ * Muat beatmap lagu terpilih; jika tidak ditemukan, pakai beatmap dummy.
+ * @param {string} [beatmapUrl]
  * @returns {Promise<import("./filter/tileEngine.js").Note[]>}
  */
-async function loadBeatmap() {
-  for (const url of [cfg.BEATMAP_URL, cfg.BEATMAP_FALLBACK_URL]) {
+async function loadBeatmap(beatmapUrl = cfg.BEATMAP_URL) {
+  for (const url of [beatmapUrl, cfg.BEATMAP_FALLBACK_URL]) {
     try {
       const res = await fetch(url);
       if (res.ok) return parseBeatmap(await res.json());
@@ -66,21 +107,21 @@ function setStatus(msg) {
  */
 async function boot() {
   el.startBtn.disabled = true;
-  const audio = new AudioEngine({ echoDelaySec: cfg.FEVER_ECHO_DELAY });
+  const audio = new AudioEngine({ echoDelaySec: selectedSong.echoDelaySec ?? cfg.FEVER_ECHO_DELAY });
   audio.createContext(); // harus sinkron di dalam handler klik
 
   try {
     setStatus("Meminta izin kamera…");
     await openCamera(el.video, { width: cfg.CAMERA_WIDTH, height: cfg.CAMERA_HEIGHT });
-    setStatus("Memuat model tangan & audio…");
+    setStatus(`Memuat model tangan & lagu "${selectedSong.title}"…`);
     const tracker = new HandTracker();
-    const notes = await loadBeatmap();
+    const notes = await loadBeatmap(selectedSong.beatmapUrl);
     await Promise.all([
       tracker.init(),
-      audio.loadAssets({ bgmUrl: cfg.BGM_URL, notes }),
+      audio.loadAssets({ bgmUrl: selectedSong.bgmUrl, notes }),
     ]);
     el.intro.hidden = true;
-    run({ audio, tracker, notes });
+    run({ audio, tracker, notes, initialSong: selectedSong });
   } catch (err) {
     console.error(err);
     setStatus(`Gagal: ${err.message}. Pastikan izin kamera diberikan dan halaman dibuka lewat HTTPS/localhost.`);
@@ -90,9 +131,9 @@ async function boot() {
 
 /**
  * Jalankan main loop setelah semua modul siap.
- * @param {{audio: AudioEngine, tracker: HandTracker, notes: import("./filter/tileEngine.js").Note[]}} deps
+ * @param {{audio: AudioEngine, tracker: HandTracker, notes: import("./filter/tileEngine.js").Note[], initialSong: typeof CONFIG.SONGS[number]}} deps
  */
-function run({ audio, tracker, notes }) {
+function run({ audio, tracker, notes, initialSong }) {
   const { video, canvas } = el;
   canvas.width = video.videoWidth || cfg.CAMERA_WIDTH;
   canvas.height = video.videoHeight || cfg.CAMERA_HEIGHT;
@@ -119,6 +160,8 @@ function run({ audio, tracker, notes }) {
   let lastNow = performance.now();
   let spacePressed = false;
   let echoOn = false;
+  let currentSong = initialSong;
+  let loadingSong = false;
 
   /** Tampilkan tombol Mulai Ulang & Menu hanya ketika permainan sedang/sudah berjalan. */
   const syncButtons = () => {
@@ -129,6 +172,7 @@ function run({ audio, tracker, notes }) {
 
   /** Mulai permainan dari awal: dipakai untuk "mulai", "mulai ulang", dan "main lagi". */
   const startGame = () => {
+    if (loadingSong) return;
     engine.start();
     effects.clear();
     perf.resetSamples();
@@ -143,6 +187,36 @@ function run({ audio, tracker, notes }) {
     engine.toStartScreen();
     effects.clear();
     syncButtons();
+  };
+
+  /** Ganti lagu aktif tanpa memuat ulang halaman. */
+  const switchSong = async (songId) => {
+    const nextSong = cfg.SONGS.find((s) => s.id === songId);
+    if (!nextSong || nextSong.id === currentSong.id || loadingSong) return;
+    loadingSong = true;
+    el.songSelect.disabled = true;
+    audio.stopSong();
+    echoOn = false;
+    effects.clear();
+    engine.toStartScreen();
+    syncButtons();
+    try {
+      const nextNotes = await loadBeatmap(nextSong.beatmapUrl);
+      await audio.loadAssets({ bgmUrl: nextSong.bgmUrl, notes: nextNotes });
+      audio.setEchoDelay(nextSong.echoDelaySec ?? cfg.FEVER_ECHO_DELAY);
+      engine.setNotes(nextNotes);
+      currentSong = nextSong;
+      selectedSong = nextSong;
+      syncSongUi();
+    } catch (err) {
+      console.error("Gagal mengganti lagu:", err);
+      el.songSelect.value = currentSong.id;
+    } finally {
+      loadingSong = false;
+      el.songSelect.disabled = false;
+      el.songSelect.blur();
+      syncButtons();
+    }
   };
 
   /**
@@ -210,6 +284,7 @@ function run({ audio, tracker, notes }) {
     else if (e.key === "r" || e.key === "R") el.recBtn.click();
   });
 
+  el.songSelect.addEventListener("change", () => switchSong(el.songSelect.value));
   el.restartBtn.addEventListener("click", startGame);
   el.menuBtn.addEventListener("click", backToMenu);
   el.recBtn.addEventListener("click", async () => {
@@ -223,7 +298,9 @@ function run({ audio, tracker, notes }) {
       el.recBtn.classList.remove("recording");
     }
   });
+  el.songSelect.hidden = false;
   el.recBtn.hidden = false;
+  syncSongUi();
   syncButtons();
 
   /** Main loop, dipanggil tiap refresh layar. */
@@ -270,7 +347,7 @@ function run({ audio, tracker, notes }) {
     renderer.render({
       video, landmarks, pinch: pinchRes, palm, engine, songTime, beat, fever, perf,
       recording: recorder.isRecording, debug, inputOffset: cfg.INPUT_OFFSET,
-      usingFallbackBgm: audio.usingFallbackBgm,
+      usingFallbackBgm: audio.usingFallbackBgm, song: currentSong, loadingSong,
     });
 
     // 7) Latensi: dari frame kamera ditangkap sampai hasilnya selesai digambar.
@@ -281,4 +358,5 @@ function run({ audio, tracker, notes }) {
   requestAnimationFrame(loop);
 }
 
+initSongSelector();
 el.startBtn.addEventListener("click", boot);
