@@ -57,7 +57,8 @@ html, body {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 24px;
+  padding: 16px 24px;
+  overflow-y: auto;
   background: radial-gradient(circle at 50% 40%, #2b1d52, #0b0b16 70%);
 }
 
@@ -65,22 +66,24 @@ html, body {
   display: none;
 }
 
-.intro h1 { font-size: clamp(1.8rem, 4.5vw, 3.2rem); margin: 0 0 6px; }
-.intro p { margin: 6px 0; }
-.intro ul { list-style: none; padding: 0; margin: 8px 0 12px; line-height: 1.75; }
-.status { min-height: 1.4em; color: #ffd43b; }
-.privacy { font-size: 0.78rem; opacity: 0.65; max-width: 640px; }
+.intro h1 { font-size: clamp(1.6rem, 3.8vw, 2.8rem); margin: 0 0 4px; }
+.intro p { margin: 4px 0; }
+.intro ul { list-style: none; padding: 0; margin: 4px 0 10px; line-height: 1.55; font-size: 0.94rem; }
+.status { min-height: 1.3em; color: #ffd43b; }
+.privacy { font-size: 0.76rem; opacity: 0.65; max-width: 640px; }
 
 .song-picker {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin: 4px 0 14px;
+  gap: 6px;
+  margin: 2px 0 12px;
+  width: 100%;
+  max-width: 780px;
 }
 
 .song-picker-label {
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -89,23 +92,25 @@ html, body {
 
 .song-cards {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
   justify-content: center;
+  gap: 8px;
+  width: 100%;
 }
 
 .song-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  flex: 0 1 220px;
   gap: 2px;
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: 12px;
   border: 1.5px solid rgba(255, 255, 255, 0.22);
   background: rgba(255, 255, 255, 0.08);
   color: #f1f3f5;
   text-align: left;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   transition: border-color 0.15s, background 0.15s, transform 0.12s;
 }

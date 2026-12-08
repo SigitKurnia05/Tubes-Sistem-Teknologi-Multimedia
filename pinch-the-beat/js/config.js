@@ -18,7 +18,7 @@ export const CONFIG = Object.freeze({
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
   BGM_URL: "assets/audio/River In You.wav",
   BEATMAP_URL: "assets/beatmaps/song1.json",
-  BEATMAP_FALLBACK_URL: "assets/beatmaps/song1_dummy.json",
+  BEATMAP_FALLBACK_URL: "assets/beatmaps/song1.json",
 
   /** Daftar lagu yang bisa dipilih pemain. Tambahkan entri baru di sini untuk menambah lagu. */
   SONGS: [
@@ -53,6 +53,14 @@ export const CONFIG = Object.freeze({
       bgmUrl: "assets/audio/Shut Up and Dance.wav",
       beatmapUrl: "assets/beatmaps/song4.json",
       echoDelaySec: 0.234,
+    },
+    {
+      id: "yamko-rambe-yamko",
+      title: "Yamko Rambe Yamko",
+      subtitle: "124 BPM · 82 dtk",
+      bgmUrl: "assets/audio/Yamko Rambe Yamko.wav",
+      beatmapUrl: "assets/beatmaps/song5.json",
+      echoDelaySec: 0.242,
     },
   ],
 

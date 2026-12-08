@@ -637,12 +637,8 @@
   },
   {
    "time": 80.901,
-   "lane": 1
-  },
-  {
-   "time": 81.37,
-   "lane": 2,
-   "duration": 0.45
+   "lane": 1,
+   "duration": 0.55
   }
  ]
 }
