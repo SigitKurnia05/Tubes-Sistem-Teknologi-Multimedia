@@ -38,6 +38,22 @@ export const CONFIG = Object.freeze({
       beatmapUrl: "assets/beatmaps/song2.json",
       echoDelaySec: 0.286,
     },
+    {
+      id: "safe-and-sound",
+      title: "Safe and Sound",
+      subtitle: "118 BPM · 73 dtk",
+      bgmUrl: "assets/audio/Safe and Sound.wav",
+      beatmapUrl: "assets/beatmaps/song3.json",
+      echoDelaySec: 0.254,
+    },
+    {
+      id: "shut-up-and-dance",
+      title: "Shut Up and Dance",
+      subtitle: "128 BPM · 82 dtk",
+      bgmUrl: "assets/audio/Shut Up and Dance.wav",
+      beatmapUrl: "assets/beatmaps/song4.json",
+      echoDelaySec: 0.234,
+    },
   ],
 
   // ---------- Kamera ----------

@@ -193,7 +193,7 @@ export class OverlayRenderer {
   drawTiles(f, t) {
     if (f.engine.state === STATE.START || f.engine.state === STATE.RESULT) return;
     const { ctx } = this;
-    const tileH = this.H * 0.21;
+    const tileH = this.H * 0.15;
     const pxPerSec = this.hitY / this.cfg.LOOKAHEAD_SEC;
     for (const n of f.engine.visibleNotes(f.songTime)) {
       const dt = n.time - f.songTime;
