@@ -20,6 +20,7 @@ export const CONFIG = Object.freeze({
   BEATMAP_URL: "assets/beatmaps/song1.json",
   BEATMAP_FALLBACK_URL: "assets/beatmaps/song1.json",
   MASCOT_URL: "assets/images/mascot.png",
+  MASCOT_BACK_URL: "assets/images/mascot_back.png",
 
   /** Daftar lagu yang bisa dipilih pemain. Tambahkan entri baru di sini untuk menambah lagu. */
   SONGS: [
@@ -106,8 +107,8 @@ export const CONFIG = Object.freeze({
   PINCH_PRESS: [0.25, 0.25, 0.28, 0.3],
   /** Ambang "lepas" = PINCH_PRESS + gap (hysteresis). */
   PINCH_RELEASE_GAP: 0.1,
-  /** Lama telapak terbuka harus ditahan (detik) agar gestur "palm" terpicu. */
-  PALM_HOLD_SEC: 0.4,
+  /** Lama telapak terbuka harus ditahan (detik) agar gestur "palm" terpicu (cepat agar tidak memutus streak). */
+  PALM_HOLD_SEC: 0.2,
 
   // ---------- Gameplay (Anggota 2) ----------
   HIT_WINDOW_PERFECT: 0.12,
@@ -122,6 +123,8 @@ export const CONFIG = Object.freeze({
   FEVER_GAIN_PER_HIT: 0.08,
   FEVER_DURATION_SEC: 8,
   FEVER_MULTIPLIER: 2,
+  /** Lama perisai gelombang kejut (detik) setelah Fever aktif yang otomatis menyapu tuts menjadi PERFECT agar streak aman. */
+  FEVER_SHIELD_SEC: 0.75,
   /** Jumlah combo berturut-turut tanpa miss untuk membuka efek spesial Maskot + warna semangat (Hype). */
   MASCOT_COMBO_THRESHOLD: 10,
 

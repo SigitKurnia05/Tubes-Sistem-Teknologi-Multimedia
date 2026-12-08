@@ -25,7 +25,7 @@ export const STATE = Object.freeze({
 
 /**
  * @typedef {Object} GameEvent
- * @property {"hit"|"miss"|"empty"|"holdComplete"} type
+ * @property {"hit"|"miss"|"empty"|"holdComplete"|"shockwave"} type
  * @property {number} lane
  * @property {"PERFECT"|"GOOD"} [judgement]
  * @property {number} [dt] Selisih waktu pinch terhadap not (detik, + = terlambat).
@@ -86,6 +86,7 @@ export class TileEngine {
     this.counts = { PERFECT: 0, GOOD: 0, MISS: 0 };
     this.feverGauge = 0;
     this.feverUntil = -Infinity;
+    this.feverShieldUntil = -Infinity;
     this._nextIdx = 0; // indeks not tertua yang mungkin masih PENDING (optimasi)
   }
 
@@ -112,31 +113,52 @@ export class TileEngine {
   }
 
   /**
-   * Perbarui state, progres hold note, dan tandai not yang lewat batas sebagai MISS (auto-miss).
+   * Perbarui state, progres hold note, perisai Fever Shockwave, dan tandai not lewat batas sebagai MISS.
    * @param {number} songTime Detik lagu (negatif saat hitung mundur).
    * @param {number} songDuration
    * @param {boolean[]} [pressedLanes] Status jari sedang menjepit tiap jalur (0..3).
-   * @returns {GameEvent[]} Event miss / holdComplete pada frame ini.
+   * @param {boolean} [palmOpen] true jika telapak tangan sedang terbuka (untuk masa tenggang aktivasi Fever).
+   * @returns {GameEvent[]} Event miss / holdComplete / shockwave pada frame ini.
    */
-  update(songTime, songDuration, pressedLanes = [false, false, false, false]) {
+  update(songTime, songDuration, pressedLanes = [false, false, false, false], palmOpen = false) {
     const events = [];
     if (this.state === STATE.COUNTDOWN && songTime >= 0) this.state = STATE.PLAYING;
     if (this.state !== STATE.PLAYING && this.state !== STATE.COUNTDOWN) return events;
 
     const inputTime = songTime - this.cfg.INPUT_OFFSET;
+    const shield = this.isFeverShield(songTime);
+    // Masa tenggang singkat saat pemain sedang membuka telapak tangan (0.2s) untuk mengaktifkan Fever,
+    // agar not yang kebetulan melintas di jeda buka tangan tidak terlanjur auto-miss.
+    const palmGrace = this.feverReady && palmOpen ? (this.cfg.PALM_HOLD_SEC ?? 0.2) + 0.14 : 0;
+
     for (let i = this._nextIdx; i < this.notes.length; i++) {
       const n = this.notes[i];
       if (n.time - songTime > 0 && n.status === "PENDING") break; // not berikutnya belum sampai
-      if (n.status === "PENDING" && songTime - n.time > this.cfg.HIT_WINDOW_GOOD) {
-        n.status = "MISS";
-        this.counts.MISS++;
-        this.combo = 0;
-        events.push({ type: "miss", lane: n.lane });
+      if (n.status === "PENDING") {
+        if (shield && songTime >= n.time) {
+          // Fever Shockwave Shield: sapu bersih not yang lewat sebagai PERFECT agar streak tidak putus!
+          n.status = "HIT";
+          n.judgement = "PERFECT";
+          n.holdProgress = 1;
+          this.counts.PERFECT++;
+          this.combo++;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          const comboBonus = 1 + Math.min(this.combo, 50) * 0.01;
+          const feverMult = this.isFever(songTime) ? this.cfg.FEVER_MULTIPLIER : 1;
+          const holdExtra = n.duration > 0 ? Math.round(this.cfg.SCORE_PERFECT * 0.5 * feverMult) : 0;
+          this.score += Math.round(this.cfg.SCORE_PERFECT * comboBonus * feverMult) + holdExtra;
+          events.push({ type: "shockwave", lane: n.lane, judgement: "PERFECT", isHold: n.duration > 0 });
+        } else if (songTime - n.time > this.cfg.HIT_WINDOW_GOOD + palmGrace) {
+          n.status = "MISS";
+          this.counts.MISS++;
+          this.combo = 0;
+          events.push({ type: "miss", lane: n.lane });
+        }
       } else if (n.status === "HOLDING") {
         n.holdProgress = Math.max(0, Math.min(1, (inputTime - n.time) / n.duration));
         const reachedEnd = inputTime >= n.holdEnd - 0.08;
-        const stillPressed = !!pressedLanes[n.lane];
-        if (reachedEnd) {
+        const stillPressed = !!pressedLanes[n.lane] || shield || (this.feverReady && palmOpen);
+        if (reachedEnd || (shield && songTime >= n.time)) {
           n.status = "HIT";
           n.holdProgress = 1;
           const fever = this.isFever(songTime) ? this.cfg.FEVER_MULTIPLIER : 1;
@@ -215,6 +237,7 @@ export class TileEngine {
   activateFever(songTime) {
     if (this.state !== STATE.PLAYING || !this.feverReady || this.isFever(songTime)) return false;
     this.feverUntil = songTime + this.cfg.FEVER_DURATION_SEC;
+    this.feverShieldUntil = songTime + (this.cfg.FEVER_SHIELD_SEC ?? 0.75);
     this.feverGauge = 0;
     return true;
   }
@@ -225,6 +248,15 @@ export class TileEngine {
    */
   isFever(songTime) {
     return songTime < this.feverUntil;
+  }
+
+  /**
+   * true selama perisai gelombang kejut Fever aktif (otomatis menyapu tuts jadi PERFECT).
+   * @param {number} songTime
+   * @returns {boolean}
+   */
+  isFeverShield(songTime) {
+    return songTime < this.feverShieldUntil;
   }
 
   /** Persentase akurasi: PERFECT = 100%, GOOD = 50%, MISS = 0%. */

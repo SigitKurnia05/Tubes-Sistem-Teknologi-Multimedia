@@ -44,7 +44,7 @@ export class OverlayRenderer {
     this.ctx = canvas.getContext("2d");
     this.cfg = cfg;
     this.effects = effects;
-    this.mascot = cfg.MASCOT_URL ? new MascotAnimator(cfg.MASCOT_URL) : null;
+    this.mascot = cfg.MASCOT_URL ? new MascotAnimator(cfg.MASCOT_URL, cfg.MASCOT_BACK_URL) : null;
     /** Transisi halus 0..1 untuk efek spesial Hype (terbuka saat combo >= MASCOT_COMBO_THRESHOLD). */
     this.hypeBlend = 0;
     this._lastT = 0;
@@ -114,6 +114,10 @@ export class OverlayRenderer {
     const hype =
       (f.engine.state === STATE.PLAYING && f.engine.combo >= threshold) ||
       (f.engine.state === STATE.RESULT && f.engine.maxCombo >= threshold);
+    const shieldActive =
+      f.engine.state === STATE.PLAYING &&
+      typeof f.engine.isFeverShield === "function" &&
+      f.engine.isFeverShield(f.songTime);
 
     if (f.engine.state === STATE.START || f.engine.state === STATE.COUNTDOWN) {
       this.hypeBlend = 0;
@@ -133,9 +137,9 @@ export class OverlayRenderer {
     this.drawCamera(f.video);
     this.drawBeatPulse(f.beat, f.fever, this.hypeBlend, t);
     this.drawLanes(f, t, hype);
-    this.drawMascots(f, t, hype);
+    this.drawMascots(f, t, hype, shieldActive);
     this.drawTiles(f, t, hype);
-    this.drawHitLine(f, t, hype);
+    this.drawHitLine(f, t, hype, shieldActive);
     this.drawHand(f);
     this.effects.drawParticles(ctx);
     ctx.restore();
@@ -216,8 +220,8 @@ export class OverlayRenderer {
     ctx.restore();
   }
 
-  /** Layer 3.5: sepasang maskot reward 10× combo tanpa miss di sisi kiri & kanan jalur. */
-  drawMascots(f, t, hype = false) {
+  /** Layer 3.5: sepasang maskot reward 10× combo tanpa miss (muter 360° depan-belakang). */
+  drawMascots(f, t, hype = false, shieldActive = false) {
     if (!this.mascot || this.hypeBlend <= 0.01) return;
     this.mascot.draw(this.ctx, {
       W: this.W,
@@ -227,6 +231,7 @@ export class OverlayRenderer {
       bpm: f.song?.bpm ?? 120,
       energy: f.beat.energy,
       fever: f.fever,
+      shieldActive,
       hype,
       visibility: this.hypeBlend,
       shake: this.effects.shake,
@@ -319,13 +324,25 @@ export class OverlayRenderer {
     }
   }
 
-  /** Layer 5: garis hit dan tombol tuts piano di bagian bawah tiap jalur. */
-  drawHitLine(f, t, hype = false) {
+  /** Layer 5: garis hit dan tombol tuts piano di bagian bawah tiap jalur (+ perisai emas saat Fever Shockwave). */
+  drawHitLine(f, t, hype = false, shieldActive = false) {
     const { ctx } = this;
     const y = this.hitY;
     const boxH = this.H * 0.085;
     const topY = y - boxH / 2;
     ctx.save();
+    if (shieldActive) {
+      const leftEdge = this.laneRect(0).x;
+      const totalW = this.laneRect(3).x + this.laneRect(3).w - leftEdge;
+      ctx.save();
+      ctx.strokeStyle = "#ffd43b";
+      ctx.shadowColor = "#ffd43b";
+      ctx.shadowBlur = 22;
+      ctx.lineWidth = 4;
+      roundRect(ctx, leftEdge - 2, topY - 4, totalW + 4, boxH + 8, 8);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "600 18px system-ui, sans-serif";

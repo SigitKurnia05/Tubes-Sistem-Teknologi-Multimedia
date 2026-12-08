@@ -229,7 +229,8 @@ function run({ audio, tracker, notes, initialSong }) {
     if (engine.state === STATE.START || engine.state === STATE.RESULT) {
       startGame();
     } else if (engine.activateFever(songTime)) {
-      effects.popup(canvas.width / 2, canvas.height * 0.4, "FEVER!", "#ffd43b");
+      effects.popup(canvas.width / 2, canvas.height * 0.4, "FEVER! SHIELD ON!", "#ffd43b");
+      effects.beatRing();
       for (let i = 0; i < 4; i++) effects.flash(i, "#ffffff", 1);
     }
   };
@@ -281,6 +282,16 @@ function run({ audio, tracker, notes, initialSong }) {
       effects.burst(pad.x, pad.y, cfg.LANE_COLORS[ev.lane], 24);
       effects.flash(ev.lane, cfg.LANE_COLORS[ev.lane], 0.9);
       effects.popup(pad.x, pad.y - 80, `+${ev.bonus}`, "#ffd43b");
+    } else if (ev.type === "shockwave") {
+      effects.burst(pad.x, pad.y, "#ffd43b", 32);
+      effects.flash(ev.lane, "#ffd43b", 0.95);
+      effects.popup(pad.x, pad.y - 80, "SHIELD!", "#ffd43b");
+      stage.onHit(ev.lane, engine.combo, true, pad);
+      if (engine.combo === cfg.MASCOT_COMBO_THRESHOLD) {
+        effects.popup(canvas.width / 2, canvas.height * 0.36, `${cfg.MASCOT_COMBO_THRESHOLD}× COMBO! PARTY!`, "#ffd43b");
+        effects.burst(canvas.width * 0.11, canvas.height * 0.42, "#ffd43b", 28);
+        effects.burst(canvas.width * 0.89, canvas.height * 0.42, "#ff4d6d", 28);
+      }
     }
   };
 
@@ -342,8 +353,8 @@ function run({ audio, tracker, notes, initialSong }) {
     spacePressed = false;
     for (const lane of pinchRes.events) onPinch(lane, songTime);
 
-    // 4) Logika permainan: hold note + auto-miss.
-    for (const ev of engine.update(songTime, audio.duration, pinchRes.pressed)) onEngineEvent(ev);
+    // 4) Logika permainan: hold note + perisai Fever Shockwave + auto-miss.
+    for (const ev of engine.update(songTime, audio.duration, pinchRes.pressed, palm.open)) onEngineEvent(ev);
 
     // 5) Efek audio-reaktif dan Fever (echo hanya diubah saat statusnya berganti).
     const beat = beatAnalyzer.update(now);

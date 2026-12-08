@@ -15,7 +15,7 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
   - Jalur 4: Ibu jari + **Kelingking**
 - **Tuts Bergaya Piano Tiles & Hold Note**: Mendukung ketukan pendek (*tap*) maupun ketukan panjang (*hold*) yang mengikuti irama lagu.
 - **Pilih Lagu (Multi-Lagu)**: Pemain dapat memilih lagu langsung di layar intro maupun berpindah lagu kapan saja lewat *dropdown* di *toolbar* tanpa memuat ulang halaman (*River Flows in You* 79,5 BPM, *Hindia — Everything U Are* 105 BPM, *Safe and Sound* 118 BPM, *Shut Up and Dance* 128 BPM, *Yamko Rambe Yamko* 124 BPM, *DPS* 120 BPM, *inshallah* 126 BPM, dan *what does the fox say* 128 BPM), lengkap dengan jeda *echo* Fever yang otomatis menyesuaikan BPM lagu aktif.
-- **Gestur Telapak Terbuka (✋)**: Tahan telapak tangan terbuka selama `0,4` detik untuk memulai lagu, mengaktifkan **Fever Mode** saat *gauge* penuh, atau main lagi di layar hasil.
+- **Gestur Telapak Terbuka (✋)**: Tahan telapak tangan terbuka singkat (`0,2` detik) untuk memulai lagu, mengaktifkan **Fever Mode** saat *gauge* penuh (dilengkapi **perisai *Fever Shockwave* `0,75` detik** yang otomatis menyapu tuts menjadi `PERFECT` agar *streak* & maskot tidak terputus saat membuka tangan), atau main lagi di layar hasil.
 - **Mulai Ulang & Menu**: tombol **↻ Mulai Ulang** (`Enter`) mengulang lagu dari awal kapan saja, **⌂ Menu** (`Esc`) kembali ke layar awal.
 - **Rekam Video Bersuara**: Hasil kanvas (kamera + filter + HUD) digabung langsung dengan keluaran audio Web Audio API menjadi file `.webm` / `.mp4` di perangkat pengguna.
 
@@ -25,8 +25,8 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
 | --- | --- | --- |
 | **Pinch Spark & Popup** | Visual berbasis landmark tangan | Jepitan (*pinch*) tepat waktu (`PERFECT` / `GOOD`) dan bonus selesai tahan *hold note* |
 | **Beat Pulse** | Visual berbasis audio (FFT 130–400 Hz + RMS + EMA) | Otomatis mengikuti energi dan ketukan musik (*vignette*, cincin, dan sekat jalur) |
-| **Maskot Joget & Warna Semangat (Hype)** | Visual reward berbasis streak combo & audio | Terbuka otomatis saat mencapai **10× combo tanpa miss**: sepasang maskot kucing muncul joget kanan-kiri sinkron BPM lagu di sisi kiri & kanan jalur disertai efek warna menyala ke seluruh layar, jalur, & tuts (menghilang kembali jika miss) |
-| **Fever Mode** | Visual + efek audio (echo / *feedback delay* pada lagu) | Telapak terbuka saat *gauge* penuh (jalur & tuts pelangi menyala, partikel ekstra, lagu bergema, skor ×2 selama 8 detik) |
+| **Maskot Joget 360° & Warna Semangat (Hype)** | Visual reward berbasis streak combo & audio | Terbuka otomatis saat mencapai **10× combo tanpa miss**: sepasang maskot kucing muter 360° (*depan kiri → hadap belakang bintang ✨ → depan kanan → hadap belakang*) sinkron BPM lagu di sisi kiri & kanan jalur disertai efek warna menyala ke seluruh layar, jalur, & tuts (berpose heroik belakang saat *Fever Shockwave*, menghilang jika miss) |
+| **Fever Mode & Perisai Shockwave** | Visual + efek audio (echo / *feedback delay* pada lagu) + proteksi streak | Telapak terbuka `0,2` dtk saat *gauge* penuh (jalur & tuts pelangi menyala, partikel ekstra, lagu bergema, skor ×2 selama 8 detik, plus perisai `0,75` dtk yang menyapu not jadi `PERFECT` agar combo tidak putus) |
 | **Miss Shake** | Visual | Tuts terlewat melewati batas *hit-window* (`> 0,22` detik) |
 
 ---
@@ -54,11 +54,11 @@ Webcam ─► <video> ─► MediaPipe Hand Landmarker (VIDEO mode, 1 tangan, mi
           ┌───────────────────────────┴───────────────────────────┐
           ▼                                                       ▼
 PinchDetector: d_norm = |tip_i - tip_4| / |lm9 - lm0|    PalmGestureDetector
-(hysteresis + closest-finger lock)                       (4 jari lurus, tahan 0.4 s)
+(hysteresis + closest-finger lock)                       (4 jari lurus, tahan 0.2 s)
           │ event pinch & status hold                             │ trigger start / Fever
           ▼                                                       ▼
 AudioContext.currentTime ─► songTime ─► TileEngine (hit-window, hold note, skor, Fever)
-BGM (5 lagu .wav) ─► AnalyserNode ─► BeatAnalyzer (FFT 130-400 Hz + RMS + EMA) ──┐
+BGM (8 lagu .wav) ─► AnalyserNode ─► BeatAnalyzer (FFT 130-400 Hz + RMS + EMA) ──┐
           │                                                                    │
           ▼                                                                    ▼
   EffectSystem + OverlayRenderer (Canvas 8 layer bergaya Piano Tiles) ◄────────┘
@@ -129,7 +129,7 @@ pinch-the-beat/
 │   ├── audio/                   # River In You.wav, Hindia.wav, Safe and Sound.wav, Shut Up and Dance.wav,
 │   │                            # Yamko Rambe Yamko.wav, DPS.wav, Inshallah.wav, What Does the Fox Say.wav
 │   ├── beatmaps/                # song1.json s.d. song8.json
-│   └── images/                  # mascot.png (maskot kucing joget transparan)
+│   └── images/                  # mascot.png (depan) & mascot_back.png (belakang heroik)
 └── tools/                       # tap-to-record.html & tapToRecord.js
 ```
 
