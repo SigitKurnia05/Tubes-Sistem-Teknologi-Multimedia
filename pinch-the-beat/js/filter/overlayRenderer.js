@@ -12,6 +12,7 @@
  */
 import { HAND_CONNECTIONS, LANE_FINGER_TIPS, LM } from "../tracking/geometry.js";
 import { STATE } from "./tileEngine.js";
+import { MascotAnimator } from "./mascot.js";
 
 /**
  * @typedef {Object} RenderFrame
@@ -28,7 +29,7 @@ import { STATE } from "./tileEngine.js";
  * @property {boolean} debug
  * @property {number} inputOffset
  * @property {boolean} usingFallbackBgm
- * @property {{title:string, subtitle?:string, bgmUrl?:string}} [song]
+ * @property {{title:string, subtitle?:string, bpm?:number, bgmUrl?:string}} [song]
  * @property {boolean} [loadingSong]
  */
 
@@ -43,6 +44,10 @@ export class OverlayRenderer {
     this.ctx = canvas.getContext("2d");
     this.cfg = cfg;
     this.effects = effects;
+    this.mascot = cfg.MASCOT_URL ? new MascotAnimator(cfg.MASCOT_URL) : null;
+    /** Transisi halus 0..1 untuk efek spesial Hype (terbuka saat combo >= MASCOT_COMBO_THRESHOLD). */
+    this.hypeBlend = 0;
+    this._lastT = 0;
   }
 
   /** Lebar canvas (px). */
@@ -82,15 +87,17 @@ export class OverlayRenderer {
   }
 
   /**
-   * Warna jalur; saat Fever berganti warna pelangi yang berputar.
+   * Warna jalur; berubah warna pelangi mengalir saat Hype (10× combo) dan makin cepat saat Fever.
    * @param {number} lane
    * @param {boolean} fever
    * @param {number} t detik
+   * @param {boolean} [hype=false]
    * @returns {string}
    */
-  laneColor(lane, fever, t) {
-    if (!fever) return this.cfg.LANE_COLORS[lane];
-    return `hsl(${(t * 140 + lane * 90) % 360} 95% 62%)`;
+  laneColor(lane, fever, t, hype = false) {
+    if (fever) return `hsl(${(t * 140 + lane * 90) % 360} 95% 62%)`;
+    if (hype) return `hsl(${(t * 55 + lane * 85) % 360} 92% 62%)`;
+    return this.cfg.LANE_COLORS[lane];
   }
 
   /**
@@ -98,8 +105,24 @@ export class OverlayRenderer {
    * @param {RenderFrame} f
    */
   render(f) {
-    const { ctx, W, H } = this;
+    const { ctx } = this;
     const t = performance.now() / 1000;
+    const dt = this._lastT > 0 ? Math.min(0.1, Math.max(0, t - this._lastT)) : 0.016;
+    this._lastT = t;
+
+    const threshold = this.cfg.MASCOT_COMBO_THRESHOLD ?? 10;
+    const hype =
+      (f.engine.state === STATE.PLAYING && f.engine.combo >= threshold) ||
+      (f.engine.state === STATE.RESULT && f.engine.maxCombo >= threshold);
+
+    if (f.engine.state === STATE.START || f.engine.state === STATE.COUNTDOWN) {
+      this.hypeBlend = 0;
+    } else if (hype) {
+      this.hypeBlend = Math.min(1, this.hypeBlend + dt * 2.6);
+    } else {
+      this.hypeBlend = Math.max(0, this.hypeBlend - dt * 3.0);
+    }
+
     ctx.save();
     // Guncangan layar saat miss.
     if (this.effects.shake > 0) {
@@ -108,15 +131,16 @@ export class OverlayRenderer {
     }
 
     this.drawCamera(f.video);
-    this.drawBeatPulse(f.beat, f.fever, t);
-    this.drawLanes(f, t);
-    this.drawTiles(f, t);
-    this.drawHitLine(f, t);
+    this.drawBeatPulse(f.beat, f.fever, this.hypeBlend, t);
+    this.drawLanes(f, t, hype);
+    this.drawMascots(f, t, hype);
+    this.drawTiles(f, t, hype);
+    this.drawHitLine(f, t, hype);
     this.drawHand(f);
     this.effects.drawParticles(ctx);
     ctx.restore();
 
-    this.drawHud(f);
+    this.drawHud(f, hype);
     this.drawStateScreen(f);
     if (f.debug) this.drawDebug(f);
   }
@@ -138,20 +162,21 @@ export class OverlayRenderer {
     ctx.fillRect(0, 0, W, H);
   }
 
-  /** Layer 2: EFEK AUDIO "Beat Pulse" — vignette berwarna dan cincin mengikuti energi musik. */
-  drawBeatPulse(beat, fever, t) {
+  /** Layer 2: EFEK AUDIO "Beat Pulse" — vignette berwarna yang menyala penuh saat Hype (10× combo) & Fever. */
+  drawBeatPulse(beat, fever, hypeBlend, t) {
     const { ctx, W, H } = this;
     const e = beat.energy;
-    const hue = fever ? (t * 140) % 360 : 260;
-    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * (0.75 + e * 0.25));
-    g.addColorStop(0, "rgba(0,0,0,0)");
-    g.addColorStop(1, `hsla(${hue} 90% 55% / ${0.15 + e * 0.6})`);
+    const colorBoost = fever ? 1 : hypeBlend;
+    const hue = fever ? (t * 140) % 360 : hypeBlend > 0.01 ? (t * 55 + 290) % 360 : 260;
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * (0.2 - colorBoost * 0.05), W / 2, H / 2, H * (0.75 + e * 0.25));
+    g.addColorStop(0, colorBoost > 0 ? `hsla(${(hue + 40) % 360} 90% 55% / ${colorBoost * 0.1})` : "rgba(0,0,0,0)");
+    g.addColorStop(1, `hsla(${hue} 92% 56% / ${0.15 + colorBoost * 0.34 + e * 0.55})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
     for (const r of this.effects.rings) {
       const k = 1 - r.life / 0.6;
-      ctx.strokeStyle = `hsla(${hue} 90% 70% / ${r.life / 0.6 * 0.6})`;
+      ctx.strokeStyle = `hsla(${hue} 90% 70% / ${r.life / 0.6 * (0.6 + colorBoost * 0.25)})`;
       ctx.lineWidth = 6 * (1 - k) + 1;
       ctx.beginPath();
       ctx.arc(W / 2, this.hitY, 40 + k * W * 0.45, 0, Math.PI * 2);
@@ -159,25 +184,27 @@ export class OverlayRenderer {
     }
   }
 
-  /** Layer 3: empat jalur bergaya Piano Tiles dengan sekat garis putih tipis. */
-  drawLanes(f, t) {
+  /** Layer 3: empat jalur bergaya Piano Tiles; menyala penuh warna saat Hype (10× combo) & Fever. */
+  drawLanes(f, t, hype = false) {
     const { ctx, H } = this;
+    const colorful = f.fever || this.hypeBlend > 0.01;
+    const boost = f.fever ? 1 : this.hypeBlend;
     for (let i = 0; i < 4; i++) {
       const { x, w } = this.laneRect(i);
-      const color = this.laneColor(i, f.fever, t);
+      const color = this.laneColor(i, f.fever, t, hype || this.hypeBlend > 0.01);
       const flashing = this.effects.laneFlash[i] > 0;
       ctx.save();
-      ctx.globalAlpha = 0.08 + f.beat.energy * 0.08 + this.effects.laneFlash[i] * 0.35;
-      ctx.fillStyle = flashing ? this.effects.laneFlashColor[i] : f.fever ? color : "#74c0fc";
+      ctx.globalAlpha = 0.08 + boost * 0.14 + f.beat.energy * 0.08 + this.effects.laneFlash[i] * 0.35;
+      ctx.fillStyle = flashing ? this.effects.laneFlashColor[i] : colorful ? color : "#74c0fc";
       ctx.fillRect(x, 0, w, H);
       ctx.restore();
     }
 
     // Garis pemisah vertikal antar jalur (5 garis tepi untuk 4 kolom).
     ctx.save();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-    ctx.shadowColor = "rgba(165, 216, 255, 0.8)";
-    ctx.shadowBlur = 4 + f.beat.energy * 14;
+    ctx.strokeStyle = colorful ? "rgba(255, 255, 255, 0.62)" : "rgba(255, 255, 255, 0.45)";
+    ctx.shadowColor = colorful ? `hsla(${(t * (f.fever ? 140 : 55)) % 360} 95% 70% / 0.85)` : "rgba(165, 216, 255, 0.8)";
+    ctx.shadowBlur = 4 + boost * 8 + f.beat.energy * 14;
     ctx.lineWidth = 1.5;
     for (let i = 0; i <= 4; i++) {
       const lx = i < 4 ? this.laneRect(i).x : this.laneRect(3).x + this.laneRect(3).w;
@@ -189,19 +216,38 @@ export class OverlayRenderer {
     ctx.restore();
   }
 
+  /** Layer 3.5: sepasang maskot reward 10× combo tanpa miss di sisi kiri & kanan jalur. */
+  drawMascots(f, t, hype = false) {
+    if (!this.mascot || this.hypeBlend <= 0.01) return;
+    this.mascot.draw(this.ctx, {
+      W: this.W,
+      H: this.H,
+      state: f.engine.state,
+      songTime: f.songTime,
+      bpm: f.song?.bpm ?? 120,
+      energy: f.beat.energy,
+      fever: f.fever,
+      hype,
+      visibility: this.hypeBlend,
+      shake: this.effects.shake,
+      nowSec: t,
+    });
+  }
+
   /** Layer 4: tuts jatuh bergaya Piano Tiles (mendukung tuts pendek maupun tahan panjang). */
-  drawTiles(f, t) {
+  drawTiles(f, t, hype = false) {
     if (f.engine.state === STATE.START || f.engine.state === STATE.RESULT) return;
     const { ctx } = this;
     const tileH = this.H * 0.15;
     const pxPerSec = this.hitY / this.cfg.LOOKAHEAD_SEC;
+    const colorful = f.fever || hype;
     for (const n of f.engine.visibleNotes(f.songTime)) {
       const dt = n.time - f.songTime;
       const y = this.hitY - dt * pxPerSec;
       const { x, w } = this.laneRect(n.lane);
       const tx = x + 2;
       const tw = w - 4;
-      const color = this.laneColor(n.lane, f.fever, t);
+      const color = this.laneColor(n.lane, f.fever, t, hype);
       const isHold = n.duration > 0;
       const holding = n.status === "HOLDING";
 
@@ -216,12 +262,12 @@ export class OverlayRenderer {
       }
 
       ctx.save();
-      // Badan tuts: hitam mengilap bergradasi biru gelap, atau biru/pelangi menyala saat ditahan/Fever.
+      // Badan tuts: gelap kontras di mode normal, menyala berwarna penuh saat Hype (10× combo) / Fever / ditahan.
       const grad = ctx.createLinearGradient(0, ty, 0, ty + h);
-      if (holding || f.fever) {
+      if (holding || colorful) {
         grad.addColorStop(0, "#ffffff");
         grad.addColorStop(0.14, holding ? "#4dabf7" : color);
-        grad.addColorStop(1, holding ? color : "#1864ab");
+        grad.addColorStop(1, holding ? color : f.fever ? "#1864ab" : "#1c2b59");
       } else {
         grad.addColorStop(0, "#0e3a6d");
         grad.addColorStop(0.38, "#070b14");
@@ -234,7 +280,7 @@ export class OverlayRenderer {
       // Kilau lengkung di bagian atas tuts + aksen warna jalur di tepi bawah.
       ctx.save();
       ctx.clip();
-      ctx.fillStyle = holding || f.fever ? "rgba(255, 255, 255, 0.28)" : "rgba(130, 200, 255, 0.14)";
+      ctx.fillStyle = holding || colorful ? "rgba(255, 255, 255, 0.28)" : "rgba(130, 200, 255, 0.14)";
       ctx.beginPath();
       ctx.ellipse(tx + tw / 2, ty + Math.min(tileH, h) * 0.24, tw * 0.65, Math.min(tileH, h) * 0.22, 0, Math.PI, Math.PI * 2);
       ctx.fill();
@@ -244,7 +290,7 @@ export class OverlayRenderer {
       ctx.restore();
 
       // Garis tepi tuts yang tegas.
-      ctx.strokeStyle = holding || f.fever ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.24)";
+      ctx.strokeStyle = holding || colorful ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.24)";
       ctx.lineWidth = holding ? 2.5 : 1.5;
       roundRect(ctx, tx, ty, tw, h, 4);
       ctx.stroke();
@@ -253,7 +299,7 @@ export class OverlayRenderer {
       const cx = tx + tw / 2;
       const headCy = ty + h - Math.min(tileH * 0.32, h * 0.32);
       const r = Math.max(7, Math.min(tw, tileH) * 0.09);
-      const ringColor = holding || f.fever ? "#ffffff" : "#4dabf7";
+      const ringColor = holding || colorful ? "#ffffff" : "#4dabf7";
       ctx.strokeStyle = ringColor;
       ctx.globalAlpha = holding ? 0.9 : 0.45;
       ctx.lineWidth = isHold ? 3 : 1.5;
@@ -274,7 +320,7 @@ export class OverlayRenderer {
   }
 
   /** Layer 5: garis hit dan tombol tuts piano di bagian bawah tiap jalur. */
-  drawHitLine(f, t) {
+  drawHitLine(f, t, hype = false) {
     const { ctx } = this;
     const y = this.hitY;
     const boxH = this.H * 0.085;
@@ -287,7 +333,7 @@ export class OverlayRenderer {
       const { x, w } = this.laneRect(i);
       const tx = x + 2;
       const tw = w - 4;
-      const color = this.laneColor(i, f.fever, t);
+      const color = this.laneColor(i, f.fever, t, hype);
       const pressed = f.pinch.pressed[i];
 
       if (pressed) {
@@ -375,7 +421,7 @@ export class OverlayRenderer {
   }
 
   /** Layer 8: HUD skor, combo, Fever gauge, FPS, latensi, REC. */
-  drawHud(f) {
+  drawHud(f, hype = false) {
     const { ctx, W } = this;
     const e = f.engine;
     ctx.save();
@@ -383,8 +429,9 @@ export class OverlayRenderer {
     ctx.font = "bold 34px system-ui, sans-serif";
     ctx.textBaseline = "top";
     ctx.fillText(`${e.score}`, 24, 20);
-    ctx.font = "600 20px system-ui, sans-serif";
-    ctx.fillText(`Combo ${e.combo}`, 24, 62);
+    ctx.font = hype ? "700 20px system-ui, sans-serif" : "600 20px system-ui, sans-serif";
+    ctx.fillStyle = hype ? "#ffd43b" : "#fff";
+    ctx.fillText(hype ? `Combo ${e.combo} 🔥` : `Combo ${e.combo}`, 24, 62);
 
     // Gauge Fever
     const gx = 24, gy = 96, gw = 200, gh = 14;

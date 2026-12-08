@@ -19,6 +19,7 @@ export const CONFIG = Object.freeze({
   BGM_URL: "assets/audio/River In You.wav",
   BEATMAP_URL: "assets/beatmaps/song1.json",
   BEATMAP_FALLBACK_URL: "assets/beatmaps/song1.json",
+  MASCOT_URL: "assets/images/mascot.png",
 
   /** Daftar lagu yang bisa dipilih pemain. Tambahkan entri baru di sini untuk menambah lagu. */
   SONGS: [
@@ -26,6 +27,7 @@ export const CONFIG = Object.freeze({
       id: "river-in-you",
       title: "River Flows in You",
       subtitle: "79.5 BPM · ~73 dtk",
+      bpm: 79.5,
       bgmUrl: "assets/audio/River In You.wav",
       beatmapUrl: "assets/beatmaps/song1.json",
       echoDelaySec: 0.377,
@@ -34,6 +36,7 @@ export const CONFIG = Object.freeze({
       id: "hindia",
       title: "Hindia",
       subtitle: "105 BPM · 73 dtk",
+      bpm: 105,
       bgmUrl: "assets/audio/Hindia.wav",
       beatmapUrl: "assets/beatmaps/song2.json",
       echoDelaySec: 0.286,
@@ -42,6 +45,7 @@ export const CONFIG = Object.freeze({
       id: "safe-and-sound",
       title: "Safe and Sound",
       subtitle: "118 BPM · 73 dtk",
+      bpm: 118,
       bgmUrl: "assets/audio/Safe and Sound.wav",
       beatmapUrl: "assets/beatmaps/song3.json",
       echoDelaySec: 0.254,
@@ -50,6 +54,7 @@ export const CONFIG = Object.freeze({
       id: "shut-up-and-dance",
       title: "Shut Up and Dance",
       subtitle: "128 BPM · 82 dtk",
+      bpm: 128,
       bgmUrl: "assets/audio/Shut Up and Dance.wav",
       beatmapUrl: "assets/beatmaps/song4.json",
       echoDelaySec: 0.234,
@@ -58,6 +63,7 @@ export const CONFIG = Object.freeze({
       id: "yamko-rambe-yamko",
       title: "Yamko Rambe Yamko",
       subtitle: "124 BPM · 85 dtk",
+      bpm: 124,
       bgmUrl: "assets/audio/Yamko Rambe Yamko.wav",
       beatmapUrl: "assets/beatmaps/song5.json",
       echoDelaySec: 0.242,
@@ -89,6 +95,8 @@ export const CONFIG = Object.freeze({
   FEVER_GAIN_PER_HIT: 0.08,
   FEVER_DURATION_SEC: 8,
   FEVER_MULTIPLIER: 2,
+  /** Jumlah combo berturut-turut tanpa miss untuk membuka efek spesial Maskot + warna semangat (Hype). */
+  MASCOT_COMBO_THRESHOLD: 10,
 
   // ---------- Sinkronisasi (dikalibrasi saat integrasi) ----------
   /** Geser jam lagu (detik). Positif = tuts dianggap lebih lambat. */

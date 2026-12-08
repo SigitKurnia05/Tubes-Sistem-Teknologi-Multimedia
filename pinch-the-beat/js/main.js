@@ -253,6 +253,14 @@ function run({ audio, tracker, notes, initialSong }) {
     if (tip) effects.burst(tip.x * canvas.width, tip.y * canvas.height, cfg.THUMB_COLOR, 14);
     effects.popup(pad.x, pad.y - 80, res.judgement, res.judgement === "PERFECT" ? "#ffd43b" : "#74c0fc");
     effects.flash(lane, cfg.LANE_COLORS[lane], 1);
+
+    // EFEK REWARD 10× COMBO TANPA MISS: sambut kemunculan maskot & warna semangat!
+    if (engine.combo === cfg.MASCOT_COMBO_THRESHOLD) {
+      effects.popup(canvas.width / 2, canvas.height * 0.36, `${cfg.MASCOT_COMBO_THRESHOLD}× COMBO! PARTY!`, "#ffd43b");
+      effects.burst(canvas.width * 0.11, canvas.height * 0.42, "#ffd43b", 28);
+      effects.burst(canvas.width * 0.89, canvas.height * 0.42, "#ff4d6d", 28);
+      for (let i = 0; i < 4; i++) effects.flash(i, cfg.LANE_COLORS[i], 0.85);
+    }
   };
 
   /**

@@ -25,6 +25,7 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
 | --- | --- | --- |
 | **Pinch Spark & Popup** | Visual berbasis landmark tangan | Jepitan (*pinch*) tepat waktu (`PERFECT` / `GOOD`) dan bonus selesai tahan *hold note* |
 | **Beat Pulse** | Visual berbasis audio (FFT 130–400 Hz + RMS + EMA) | Otomatis mengikuti energi dan ketukan musik (*vignette*, cincin, dan sekat jalur) |
+| **Maskot Joget & Warna Semangat (Hype)** | Visual reward berbasis streak combo & audio | Terbuka otomatis saat mencapai **10× combo tanpa miss**: sepasang maskot kucing muncul joget kanan-kiri sinkron BPM lagu di sisi kiri & kanan jalur disertai efek warna menyala ke seluruh layar, jalur, & tuts (menghilang kembali jika miss) |
 | **Fever Mode** | Visual + efek audio (echo / *feedback delay* pada lagu) | Telapak terbuka saat *gauge* penuh (jalur & tuts pelangi menyala, partikel ekstra, lagu bergema, skor ×2 selama 8 detik) |
 | **Miss Shake** | Visual | Tuts terlewat melewati batas *hit-window* (`> 0,22` detik) |
 
@@ -119,13 +120,14 @@ pinch-the-beat/
 │   ├── main.js                  # Integrasi pipeline & main loop
 │   ├── config.js                # Konstanta kalibrasi (threshold, hit-window, offset, daftar lagu `SONGS`)
 │   ├── tracking/                # camera.js, handTracker.js, geometry.js, pinchDetector.js, gestureDetector.js
-│   ├── filter/                  # tileEngine.js, effects.js, overlayRenderer.js
+│   ├── filter/                  # tileEngine.js, effects.js, mascot.js, overlayRenderer.js
 │   ├── audio/                   # audioEngine.js, beatAnalyzer.js, synth.js
 │   ├── recorder/                # recorder.js (MediaRecorder canvas + Web Audio)
 │   └── utils/                   # perfMonitor.js (FPS rata-rata/p5 & latensi rata-rata/p95)
 ├── assets/
 │   ├── audio/                   # River In You.wav, Hindia.wav, Safe and Sound.wav, Shut Up and Dance.wav, Yamko Rambe Yamko.wav
-│   └── beatmaps/                # song1.json, song2.json, song3.json, song4.json, song5.json
+│   ├── beatmaps/                # song1.json, song2.json, song3.json, song4.json, song5.json
+│   └── images/                  # mascot.png (maskot kucing joget transparan)
 └── tools/                       # tap-to-record.html & tapToRecord.js
 ```
 
