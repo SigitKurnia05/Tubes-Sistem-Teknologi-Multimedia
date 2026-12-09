@@ -169,14 +169,24 @@
       </div>
 
       <!-- Kontrol progres & navigasi cepat galeri -->
-      <div class="hscroll-controls">
+      <div class="hscroll-controls" role="group" aria-label="Navigasi kartu panduan">
         <span id="guideCounter" class="guide-counter">01 / 06</span>
-        <div class="guide-progress-track" aria-hidden="true">
+        <div id="guideProgressTrack" class="guide-progress-track" role="presentation">
           <div id="guideProgressFill" class="guide-progress-fill"></div>
         </div>
         <div class="guide-nav-btns">
-          <button id="guidePrev" class="icon-btn" type="button" aria-label="Kartu sebelumnya">←</button>
-          <button id="guideNext" class="icon-btn" type="button" aria-label="Kartu berikutnya">→</button>
+          <button id="guidePrev" class="icon-btn" type="button" aria-label="Kartu sebelumnya">
+            <svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5" />
+              <path d="m12 19-7-7 7-7" />
+            </svg>
+          </button>
+          <button id="guideNext" class="icon-btn" type="button" aria-label="Kartu berikutnya">
+            <svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
         </div>
       </div>
     </div>

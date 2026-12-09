@@ -56,6 +56,7 @@ export function initParallax() {
   const hSection = document.getElementById("howto");
   const hTrack = document.getElementById("guideTrack");
   const hCards = [...document.querySelectorAll(".guide-card")];
+  const hProgressTrack = document.getElementById("guideProgressTrack");
   const hProgressFill = document.getElementById("guideProgressFill");
   const hCounter = document.getElementById("guideCounter");
   const prevBtn = document.getElementById("guidePrev");
@@ -91,7 +92,7 @@ export function initParallax() {
       // Ruang scroll vertikal = 1 viewport + jarak geser horizontal agar kecepatan terasa natural.
       const totalHeight = Math.round(window.innerHeight + state.maxTranslateX * 1.15);
       hSection.style.height = `${totalHeight}px`;
-      state.sectionTop = hSection.offsetTop;
+      state.sectionTop = Math.round(hSection.getBoundingClientRect().top + window.scrollY);
       state.scrollRange = Math.max(1, totalHeight - window.innerHeight);
     } else {
       hSection.style.height = "";
@@ -168,6 +169,8 @@ export function initParallax() {
         const activeIdx = Math.min(hCards.length, Math.round(progress * (hCards.length - 1)) + 1);
         hCounter.textContent = `${String(activeIdx).padStart(2, "0")} / ${String(hCards.length).padStart(2, "0")}`;
       }
+      if (prevBtn) prevBtn.disabled = progress <= 0.005;
+      if (nextBtn) nextBtn.disabled = progress >= 0.995;
 
       // Parallax halus pada gambar di dalam tiap kartu saat meluncur ke samping.
       const vw = window.innerWidth || 1;
@@ -243,6 +246,15 @@ export function initParallax() {
   prevBtn?.addEventListener("click", () => nudgeGallery(-1));
   nextBtn?.addEventListener("click", () => nudgeGallery(1));
 
+  // Klik langsung pada rel progres untuk melompat mulus ke posisi kartu tertentu.
+  hProgressTrack?.addEventListener("click", (e) => {
+    if (!state.isHorizontalSticky || state.maxTranslateX <= 0) return;
+    const rect = hProgressTrack.getBoundingClientRect();
+    const ratio = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+    const target = state.sectionTop + ratio * state.scrollRange;
+    window.scrollTo({ top: target, behavior: prefersReducedMotion ? "auto" : "smooth" });
+  });
+
   // Perbarui indikator nomor kartu saat pengguna menggeser horizontal di layar kecil.
   hTrack?.parentElement?.addEventListener(
     "scroll",
@@ -284,7 +296,12 @@ export function initParallax() {
       const target = document.querySelector(id);
       if (!target) return;
       e.preventDefault();
-      target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
+      if (id === "#howto") measure();
+      const top =
+        id === "#howto" && state.isHorizontalSticky
+          ? state.sectionTop
+          : Math.round(target.getBoundingClientRect().top + window.scrollY);
+      window.scrollTo({ top, behavior: prefersReducedMotion ? "auto" : "smooth" });
     });
   });
 

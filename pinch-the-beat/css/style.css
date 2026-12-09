@@ -406,18 +406,23 @@ body {
    ========================================================================== */
 .hscroll-section {
   position: relative;
-  background: #000000;
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 48%, rgba(121, 80, 242, 0.11), transparent 72%),
+    #000000;
   z-index: 5;
 }
 
 .hscroll-sticky {
   position: sticky;
   top: 0;
-  min-height: 100svh;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: clamp(74px, 9vh, 96px) 0 clamp(26px, 4vh, 42px);
+  justify-content: space-between;
+  align-items: center;
+  gap: clamp(6px, 1.2vh, 14px);
+  padding: clamp(64px, 8vh, 80px) 0 clamp(12px, 2vh, 22px);
   overflow: hidden;
   isolation: isolate;
 }
@@ -430,56 +435,54 @@ body {
   overflow: hidden;
 }
 
+/* Redam gelombang pelangi di galeri agar kontrol bawah tetap bersih tanpa kebocoran warna */
 .melody-wave-gallery {
-  left: 10vw;
-  top: 28%;
-  width: clamp(500px, 70vw, 1080px);
-  opacity: 0.16;
-  filter: blur(0.6px) saturate(1.2);
+  display: none;
 }
 
 .melody-clef-gallery {
   right: -2vw;
   bottom: 4vh;
-  width: clamp(160px, 18vw, 290px);
-  opacity: 0.24;
-  filter: drop-shadow(0 20px 44px rgba(177, 151, 252, 0.4));
+  width: clamp(150px, 16vw, 250px);
+  opacity: 0.14;
+  filter: blur(1px) drop-shadow(0 20px 44px rgba(177, 151, 252, 0.35));
 }
 
 .section-eyebrow {
   display: inline-block;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--gold);
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .howto-header {
   position: relative;
   z-index: 2;
-  max-width: 780px;
-  margin: 0 auto clamp(24px, 3.6vh, 42px);
+  flex: 0 0 auto;
+  max-width: 760px;
+  margin: 0 auto;
   padding: 0 24px;
   text-align: center;
 }
 
 .howto-header h2,
 .songs-header h2 {
-  margin: 0 0 12px;
+  margin: 0 0 6px;
   font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  font-size: clamp(1.85rem, 3.8vw, 3rem);
+  font-size: clamp(1.48rem, 2.9vw, 2.55rem);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.12;
+  line-height: 1.1;
   color: #ffffff;
 }
 
 .howto-header p {
   margin: 0;
-  font-size: clamp(0.92rem, 1.3vw, 1.04rem);
-  line-height: 1.6;
+  font-size: clamp(0.82rem, 1.1vw, 0.95rem);
+  line-height: 1.48;
   color: var(--text-muted);
 }
 
@@ -487,16 +490,22 @@ body {
 .hscroll-viewport {
   position: relative;
   z-index: 2;
+  flex: 1 1 auto;
+  min-height: 0;
   width: 100%;
+  display: flex;
+  align-items: center;
   overflow: hidden;
-  padding: 8px 0 14px;
+  padding: 16px 0 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 4.5%, #000 95.5%, transparent 100%);
 }
 
 .hscroll-track {
   display: flex;
   align-items: stretch;
-  gap: clamp(18px, 2.2vw, 28px);
-  padding-inline: clamp(24px, 7vw, 110px);
+  gap: clamp(16px, 1.9vw, 24px);
+  padding-inline: clamp(44px, 6.2vw, 100px);
   width: max-content;
   will-change: transform;
 }
@@ -504,13 +513,13 @@ body {
 .guide-card {
   position: relative;
   flex: 0 0 auto;
-  width: clamp(260px, 23.5vw, 345px);
+  width: min(clamp(196px, 21.5vw, 315px), max(176px, calc((100dvh - 304px) * 0.75)));
   aspect-ratio: 3 / 4;
-  border-radius: 22px;
+  border-radius: 20px;
   overflow: hidden;
   background: #07070c;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.68);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -526,18 +535,18 @@ body {
     180deg,
     rgba(0, 0, 0, 0.28) 0%,
     rgba(0, 0, 0, 0) 32%,
-    rgba(0, 0, 0, 0.56) 66%,
-    rgba(0, 0, 0, 0.94) 100%
+    rgba(0, 0, 0, 0.58) 65%,
+    rgba(0, 0, 0, 0.95) 100%
   );
   pointer-events: none;
 }
 
 .guide-card:hover {
-  transform: translateY(-6px);
-  border-color: color-mix(in srgb, var(--accent) 68%, white 18%);
+  transform: translateY(-5px);
+  border-color: color-mix(in srgb, var(--accent) 72%, white 18%);
   box-shadow:
-    0 26px 60px rgba(0, 0, 0, 0.8),
-    0 0 36px color-mix(in srgb, var(--accent) 28%, transparent);
+    0 14px 32px rgba(0, 0, 0, 0.75),
+    0 0 20px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
 .guide-media {
@@ -551,7 +560,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 36%;
+  object-position: center 34%;
   transform: scale(1.06);
   transition: filter 0.35s ease;
   will-change: transform;
@@ -563,21 +572,21 @@ body {
 
 .guide-badge {
   position: absolute;
-  top: 16px;
-  left: 16px;
+  top: 13px;
+  left: 13px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.69rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.95);
-  background: rgba(6, 7, 14, 0.68);
-  border: 1px solid color-mix(in srgb, var(--accent) 52%, rgba(255, 255, 255, 0.14));
+  background: rgba(6, 7, 14, 0.72);
+  border: 1px solid color-mix(in srgb, var(--accent) 54%, rgba(255, 255, 255, 0.14));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -594,14 +603,14 @@ body {
 .guide-caption {
   position: relative;
   z-index: 3;
-  padding: 20px 22px 24px;
+  padding: 12px 15px 15px;
   text-align: center;
 }
 
 .guide-caption h3 {
-  margin: 0 0 8px;
+  margin: 0 0 5px;
   font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
-  font-size: clamp(1.25rem, 1.75vw, 1.55rem);
+  font-size: clamp(1.02rem, 1.45vw, 1.4rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #ffffff;
@@ -609,41 +618,52 @@ body {
 
 .guide-caption p {
   margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.5;
-  color: rgba(235, 238, 248, 0.8);
+  font-size: clamp(0.73rem, 0.88vw, 0.83rem);
+  line-height: 1.42;
+  color: rgba(235, 238, 248, 0.82);
 }
 
 .guide-card-fever {
   border-color: rgba(255, 212, 59, 0.34);
 }
 
-/* Progress rail & tombol geser */
+/* Progress rail & tombol geser dalam kapsul kaca rapi */
 .hscroll-controls {
   position: relative;
   z-index: 2;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 18px;
-  width: min(100% - 48px, 680px);
-  margin: clamp(14px, 2.4vh, 26px) auto 0;
+  gap: 16px;
+  width: min(100% - 40px, 600px);
+  margin: 0 auto;
+  padding: 7px 9px 7px 18px;
+  border-radius: 999px;
+  background: rgba(14, 14, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 .guide-counter {
   font-family: "Space Grotesk", monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 0.84rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.72);
+  color: rgba(255, 255, 255, 0.86);
   white-space: nowrap;
+  min-width: 56px;
 }
 
 .guide-progress-track {
   flex: 1;
-  height: 3px;
+  height: 5px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
+  cursor: pointer;
 }
 
 .guide-progress-fill {
@@ -653,10 +673,12 @@ body {
   transform: scaleX(0.08);
   background: linear-gradient(90deg, var(--gold), var(--rose), var(--blue), var(--green), var(--violet));
   border-radius: 999px;
+  box-shadow: 0 0 12px rgba(255, 77, 109, 0.45);
 }
 
 .guide-nav-btns {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
@@ -664,24 +686,41 @@ button.icon-btn {
   width: 38px;
   height: 38px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  margin: 0;
+  border: 0;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 700;
+  line-height: 0;
   color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(135deg, #ff5e3a, #ff4d6d 52%, #9775fa);
+  box-shadow: 0 4px 16px rgba(255, 77, 109, 0.34);
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  transition: filter 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
-button.icon-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 212, 59, 0.6);
+button.icon-btn .btn-ico {
+  display: block;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+button.icon-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+  box-shadow: 0 6px 22px rgba(255, 77, 109, 0.54);
   transform: translateY(-1px);
+}
+
+button.icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+button.icon-btn:disabled {
+  opacity: 0.34;
+  filter: saturate(0.45);
+  box-shadow: none;
+  cursor: default;
 }
 
 /* ==========================================================================
@@ -859,15 +898,20 @@ button.icon-btn:hover {
   /* Pada layar kecil, galeri memakai swipe horizontal native dengan snap */
   .hscroll-sticky {
     position: relative;
+    height: auto;
     min-height: auto;
-    padding: 72px 0 48px;
+    gap: 18px;
+    padding: 72px 0 44px;
   }
 
   .hscroll-viewport {
+    flex: 0 0 auto;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .hscroll-viewport::-webkit-scrollbar {
