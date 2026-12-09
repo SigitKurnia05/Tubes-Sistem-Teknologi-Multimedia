@@ -50,10 +50,13 @@ export class AudioEngine {
     this.analyser.connect(this.master);
 
     // Echo (feedback delay) pada BGM. echoWet = 0 di luar Fever sehingga tidak terdengar.
+    // Nilai feedback 0,20 dan wet 0,25 dipilih agar gaung berhenti di 4 lapis:
+    // dengan feedback 0,35 ada 6 lapis dan lapis pertama hanya 7 dB di bawah suara
+    // asli, sehingga pada lagu padat seperti DPS gema saling menabrak.
     this.delay = ctx.createDelay(2.0);
     this.delay.delayTime.value = this.echoDelaySec;
     this.feedback = ctx.createGain();
-    this.feedback.gain.value = 0.35;
+    this.feedback.gain.value = 0.20;
     this.echoWet = ctx.createGain();
     this.echoWet.gain.value = 0;
     this.bgmGain.connect(this.delay);
@@ -147,7 +150,7 @@ export class AudioEngine {
    * @param {boolean} on
    */
   setEcho(on) {
-    this.echoWet.gain.setTargetAtTime(on ? 0.45 : 0, this.ctx.currentTime, 0.05);
+    this.echoWet.gain.setTargetAtTime(on ? 0.25 : 0, this.ctx.currentTime, 0.05);
   }
 
   /**
