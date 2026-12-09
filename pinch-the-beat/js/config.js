@@ -103,10 +103,10 @@ export const CONFIG = Object.freeze({
   CAMERA_HEIGHT: 720,
 
   // ---------- Tracking (Anggota 1) ----------
-  /** Ambang "tekan" d_norm per jari [telunjuk, tengah, manis, kelingking]. Kelingking lebih longgar karena sulit dijangkau ibu jari. */
-  PINCH_PRESS: [0.25, 0.25, 0.28, 0.3],
-  /** Ambang "lepas" = PINCH_PRESS + gap (hysteresis). */
-  PINCH_RELEASE_GAP: 0.1,
+  /** Ambang "tekan" d_norm 3D (distal pad ke ibu jari) per jari [telunjuk, tengah, manis, kelingking]. */
+  PINCH_PRESS: [0.28, 0.3, 0.32, 0.34],
+  /** Ambang "lepas" maksimum = PINCH_PRESS + gap (hysteresis adaptif). */
+  PINCH_RELEASE_GAP: 0.08,
   /** Lama telapak terbuka harus ditahan (detik) agar gestur "palm" terpicu (cepat agar tidak memutus streak). */
   PALM_HOLD_SEC: 0.2,
 

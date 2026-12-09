@@ -39,8 +39,9 @@ const el = {
   status: document.getElementById("status"),
 };
 
-/** Lagu yang sedang dipilih (default: lagu pertama di CONFIG.SONGS). */
-let selectedSong = cfg.SONGS[0];
+/** Lagu yang sedang dipilih (bisa diawali lewat `?song=<id>` dari landing page). */
+const initialSongId = new URLSearchParams(window.location.search).get("song");
+let selectedSong = cfg.SONGS.find((s) => s.id === initialSongId) ?? cfg.SONGS[0];
 
 /** Isi kartu pilihan lagu di layar intro & dropdown di toolbar dari CONFIG.SONGS. */
 function initSongSelector() {
@@ -136,8 +137,12 @@ async function boot() {
  */
 function run({ audio, tracker, notes, initialSong }) {
   const { video, canvas } = el;
-  canvas.width = video.videoWidth || cfg.CAMERA_WIDTH;
-  canvas.height = video.videoHeight || cfg.CAMERA_HEIGHT;
+  // Batasi resolusi kanvas maksimal 720p agar render + captureStream tetap stabil 60 FPS.
+  const rawW = video.videoWidth || cfg.CAMERA_WIDTH;
+  const rawH = video.videoHeight || cfg.CAMERA_HEIGHT;
+  const scale = Math.min(1, cfg.CAMERA_WIDTH / rawW, cfg.CAMERA_HEIGHT / rawH);
+  canvas.width = Math.round(rawW * scale);
+  canvas.height = Math.round(rawH * scale);
   const aspect = canvas.width / canvas.height;
 
   const frameClock = new FrameClock(video);
@@ -164,6 +169,8 @@ function run({ audio, tracker, notes, initialSong }) {
   let echoOn = false;
   let currentSong = initialSong;
   let loadingSong = false;
+  let detectMsAvg = 0;
+  let lastDetectAt = -Infinity;
 
   /** Tampilkan tombol Mulai Ulang & Menu hanya ketika permainan sedang/sudah berjalan. */
   const syncButtons = () => {
@@ -332,13 +339,18 @@ function run({ audio, tracker, notes, initialSong }) {
     const dt = Math.min(0.1, (now - lastNow) / 1000);
     lastNow = now;
 
-    // 1) Tracking: hanya jika ada frame kamera baru.
+    // 1) Tracking: hanya jika ada frame kamera baru dan tidak mencekik loop 60 FPS.
     let frameT0 = null;
-    if (frameClock.hasNewFrame()) {
+    const minDetectInterval = detectMsAvg < 7 ? 0 : Math.min(34, Math.max(16, detectMsAvg * 2.2));
+    if (now - lastDetectAt >= minDetectInterval && frameClock.hasNewFrame()) {
       frameT0 = Math.min(frameClock.lastCaptureTime ?? now, now);
+      lastDetectAt = now;
+      const d0 = performance.now();
       landmarks = tracker.detect(video, now);
-      pinchRes = pinch.update(landmarks);
-      palm = palmDetector.update(landmarks, pinchRes.distances, now / 1000);
+      const dCost = performance.now() - d0;
+      detectMsAvg = detectMsAvg ? 0.85 * detectMsAvg + 0.15 * dCost : dCost;
+      pinchRes = pinch.update(landmarks, tracker.worldLandmarks);
+      palm = palmDetector.update(landmarks, pinchRes.distances, now / 1000, tracker.worldLandmarks);
     } else {
       // Event hanya berlaku di frame deteksinya.
       pinchRes = { ...pinchRes, events: [] };
@@ -377,7 +389,7 @@ function run({ audio, tracker, notes, initialSong }) {
     // renderer utama, hanya selama permainan berjalan.
     stage.update(dt, beat, fever);
     if (engine.state === STATE.PLAYING || engine.state === STATE.COUNTDOWN) {
-      stage.draw(performance.now() / 1000, beat, fever);
+      stage.draw(now / 1000, beat, fever);
     }
 
     // 7) Latensi: dari frame kamera ditangkap sampai hasilnya selesai digambar.

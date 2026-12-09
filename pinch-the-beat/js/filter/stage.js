@@ -13,8 +13,8 @@
  * @module filter/stage
  */
 
-/** Batas partikel; cukup rapat agar terasa meriah tetapi FPS tetap terjaga. */
-const MAX_STAGE_PARTICLES = 260;
+/** Batas partikel; cukup rapat agar terasa meriah tetapi FPS tetap terjaga 60 FPS. */
+const MAX_STAGE_PARTICLES = 140;
 
 /** Tingkat kemeriahan berdasarkan combo. Teks dalam bahasa Inggris agar netral. */
 const COMBO_TIERS = [
@@ -46,7 +46,7 @@ export class Stage {
    */
   constructor(canvas, cfg) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
+    this.ctx = canvas.getContext("2d", { alpha: false });
     this.cfg = cfg;
 
     /** @type {{lane:number,life:number,max:number}[]} sorotan aktif per pinch */
@@ -192,30 +192,49 @@ export class Stage {
     if (beat?.isBeat) this.beatPulse = 1;
     this.beatPulse = Math.max(0, this.beatPulse - dt * 3.2);
 
-    for (const s of this.spotlights) s.life -= dt;
-    this.spotlights = this.spotlights.filter((s) => s.life > 0);
+    let sw = 0;
+    for (let i = 0; i < this.spotlights.length; i++) {
+      const s = this.spotlights[i];
+      s.life -= dt;
+      if (s.life > 0) this.spotlights[sw++] = s;
+    }
+    this.spotlights.length = sw;
 
-    for (const p of this.particles) {
+    let pw = 0;
+    const vxDecay = 1 - 0.8 * dt;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       p.life -= dt;
+      if (p.life <= 0) continue;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += 520 * dt;
-      p.vx *= 1 - 0.8 * dt;
+      p.vx *= vxDecay;
+      this.particles[pw++] = p;
     }
-    this.particles = this.particles.filter((p) => p.life > 0);
+    this.particles.length = pw;
 
-    for (const b of this.banners) b.life -= dt;
-    this.banners = this.banners.filter((b) => b.life > 0);
+    let bw = 0;
+    for (let i = 0; i < this.banners.length; i++) {
+      const b = this.banners[i];
+      b.life -= dt;
+      if (b.life > 0) this.banners[bw++] = b;
+    }
+    this.banners.length = bw;
 
     // Gerak maskot: melompat dengan gravitasi dan berputar sedikit.
-    for (const m of this.mascots) {
+    let mw = 0;
+    for (let i = 0; i < this.mascots.length; i++) {
+      const m = this.mascots[i];
       m.life -= dt;
+      if (m.life <= 0) continue;
       m.x += Math.sin(m.life * 6) * 40 * dt;
       m.y += m.vy * dt;
       m.vy += 780 * dt;
       m.rot += m.spin * dt;
+      this.mascots[mw++] = m;
     }
-    this.mascots = this.mascots.filter((m) => m.life > 0);
+    this.mascots.length = mw;
 
     // Hujan partikel dari atas selama Fever.
     if (fever) {
@@ -257,20 +276,21 @@ export class Stage {
    * @param {boolean} fever
    */
   draw(t, beat, fever) {
-    const { ctx, W, H } = this;
+    const { ctx } = this;
     if (!ctx) return;
 
     this.drawSpotlights(t);
     this.drawParticles();
     this.drawShine(t, beat, fever);
-    this.drawMascots();
+    this.drawMascots(t);
     this.drawBanners();
     if (this.feverFlash > 0) this.drawFeverEdge();
   }
 
   /** Maskot penyemangat yang digambar manual, dengan kedip dan goyangan. */
-  drawMascots() {
+  drawMascots(t) {
     const { ctx } = this;
+    const nowMs = t * 1000;
     for (const m of this.mascots) {
       const k = m.life / m.max;                 // 1 -> 0
       const alpha = Math.min(1, k * 2.5);       // memudar di akhir
@@ -278,7 +298,7 @@ export class Stage {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(m.x, m.y);
-      ctx.rotate(m.rot + Math.sin(m.wobble + performance.now() / 260) * 0.12);
+      ctx.rotate(m.rot + Math.sin(m.wobble + nowMs / 260) * 0.12);
 
       // halo di belakang
       const halo = ctx.createRadialGradient(0, 0, 30 * s, 0, 0, 110 * s);
@@ -290,7 +310,7 @@ export class Stage {
       ctx.fill();
 
       ctx.scale(s, s);
-      this.drawMascotShape(ctx, m.kind, k);
+      this.drawMascotShape(ctx, m.kind, k, nowMs);
       ctx.restore();
     }
   }
@@ -300,11 +320,12 @@ export class Stage {
    * @param {CanvasRenderingContext2D} ctx
    * @param {string} kind fox | cat | frog | bird | bunny
    * @param {number} k sisa umur 0..1
+   * @param {number} [nowMs]
    */
-  drawMascotShape(ctx, kind, k) {
+  drawMascotShape(ctx, kind, k, nowMs = performance.now()) {
     const p = MASCOT_PALETTE[kind] || MASCOT_PALETTE.fox;
-    const blink = Math.sin(performance.now() / 190) > 0.94 ? 0.15 : 1;
-    const mouthOpen = 0.35 + 0.35 * Math.abs(Math.sin(performance.now() / 150));
+    const blink = Math.sin(nowMs / 190) > 0.94 ? 0.15 : 1;
+    const mouthOpen = 0.35 + 0.35 * Math.abs(Math.sin(nowMs / 150));
 
     // --- telinga / sayap / tanduk sesuai jenis
     ctx.fillStyle = p.body;
@@ -493,16 +514,13 @@ export class Stage {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     const bands = 3;
+    const baseAlpha = 0.025 + e * 0.045;
     for (let i = 0; i < bands; i++) {
       const phase = (t * (0.12 + i * 0.05) + i / bands) % 1;
       const x = phase * (W + 400) - 200;
-      const width = 120 + e * 160;
-      const g = ctx.createLinearGradient(x - width, 0, x + width, H);
+      const width = 110 + e * 140;
       const hue = fever ? (t * 120 + i * 60) % 360 : 205 + i * 18;
-      g.addColorStop(0, "rgba(255,255,255,0)");
-      g.addColorStop(0.5, `hsla(${hue} 90% 75% / ${0.035 + e * 0.06})`);
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
+      ctx.fillStyle = `hsla(${hue} 90% 75% / ${baseAlpha})`;
       ctx.beginPath();
       ctx.moveTo(x - width, 0);
       ctx.lineTo(x + width * 0.4, 0);

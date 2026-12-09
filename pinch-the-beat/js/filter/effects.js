@@ -4,8 +4,8 @@
  * PIC: Anggota 2.
  */
 
-/** Batas partikel aktif agar FPS tetap stabil. */
-const MAX_PARTICLES = 400;
+/** Batas partikel aktif agar FPS tetap stabil 60 FPS. */
+const MAX_PARTICLES = 220;
 
 export class EffectSystem {
   constructor() {
@@ -90,21 +90,39 @@ export class EffectSystem {
    * @param {number} dt
    */
   update(dt) {
-    for (const p of this.particles) {
+    let pw = 0;
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       p.life -= dt;
+      if (p.life <= 0) continue;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += 600 * dt; // gravitasi
+      this.particles[pw++] = p;
     }
-    this.particles = this.particles.filter((p) => p.life > 0);
-    for (const t of this.popups) {
+    this.particles.length = pw;
+
+    let tw = 0;
+    for (let i = 0; i < this.popups.length; i++) {
+      const t = this.popups[i];
       t.life -= dt;
+      if (t.life <= 0) continue;
       t.y -= 60 * dt;
+      this.popups[tw++] = t;
     }
-    this.popups = this.popups.filter((t) => t.life > 0);
-    for (const r of this.rings) r.life -= dt;
-    this.rings = this.rings.filter((r) => r.life > 0);
-    this.laneFlash = this.laneFlash.map((v) => Math.max(0, v - dt * 4));
+    this.popups.length = tw;
+
+    let rw = 0;
+    for (let i = 0; i < this.rings.length; i++) {
+      const r = this.rings[i];
+      r.life -= dt;
+      if (r.life > 0) this.rings[rw++] = r;
+    }
+    this.rings.length = rw;
+
+    for (let i = 0; i < 4; i++) {
+      this.laneFlash[i] = Math.max(0, this.laneFlash[i] - dt * 4);
+    }
     this.shake = Math.max(0, this.shake - dt * 5);
   }
 

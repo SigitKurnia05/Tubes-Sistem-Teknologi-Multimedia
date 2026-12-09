@@ -237,7 +237,7 @@ export class MascotAnimator {
     const auraR = Math.max(drawW, drawH) * (shieldActive ? 0.85 : fever ? 0.72 : 0.62 + energy * 0.14);
     const hueSpeed = fever ? 190 : 85;
     const hue = shieldActive ? 48 : (nowSec * hueSpeed + hueShift) % 360;
-    const auraAlpha = (shieldActive ? 0.55 : fever ? 0.42 : 0.26 + energy * 0.2) * alpha;
+    const auraAlpha = (shieldActive ? 0.65 : fever ? 0.5 : 0.34 + energy * 0.22) * alpha;
     const g = ctx.createRadialGradient(cx, feetY - drawH * 0.45 - hop, auraR * 0.1, cx, feetY - drawH * 0.45 - hop, auraR);
     g.addColorStop(0, `hsla(${hue} 98% 66% / ${auraAlpha})`);
     g.addColorStop(1, "rgba(0,0,0,0)");
@@ -250,9 +250,6 @@ export class MascotAnimator {
     ctx.translate(cx, feetY - hop);
     ctx.rotate(rot);
     ctx.scale(dir * scaleXMag, scaleY);
-
-    ctx.shadowColor = shieldActive ? "#ffd43b" : `hsl(${hue} 100% 65%)`;
-    ctx.shadowBlur = shieldActive ? 26 : fever ? 20 : 12 + energy * 8;
 
     ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
     ctx.restore();

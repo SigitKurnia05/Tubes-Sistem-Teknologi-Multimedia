@@ -3,40 +3,217 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pinch the Beat</title>
+  <title>Pinch the Beat — Touchless 4-Lane Rhythm Filter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <main class="app">
-    <div class="stage-wrap">
-      <canvas id="stage" width="1280" height="720"></canvas>
-      <video id="cam" muted playsinline></video>
+  <!-- Navigasi melayang -->
+  <header id="topNav" class="top-nav">
+    <a href="#hero" class="brand" aria-label="Pinch the Beat beranda">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Pinch the Beat</span>
+    </a>
+    <nav class="nav-links" aria-label="Navigasi utama">
+      <a href="#howto">Cara Bermain</a>
+      <a href="#songs">Daftar Lagu</a>
+      <a href="play.html" class="nav-cta">▶ Main Sekarang</a>
+    </nav>
+  </header>
 
-      <section id="intro" class="intro">
-        <h1>Pinch the Beat</h1>
-        <p>Game ritme 4 jalur tanpa sentuhan. Jepit ibu jari dengan jari lain untuk menekan tuts.</p>
-        <ul>
-          <li>🟥 Telunjuk = jalur 1 · 🟦 Tengah = jalur 2 · 🟩 Manis = jalur 3 · 🟪 Kelingking = jalur 4</li>
-          <li>✋ Tahan telapak terbuka: mulai / aktifkan <b>Fever</b> saat gauge penuh</li>
-          <li>Keyboard: <kbd>Spasi</kbd> mulai/Fever · <kbd>Enter</kbd> mulai ulang · <kbd>Esc</kbd> menu · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> kalibrasi offset</li>
-        </ul>
-        <div class="song-picker" role="radiogroup" aria-label="Pilih lagu">
-          <span class="song-picker-label">Pilih Lagu:</span>
-          <div id="songCards" class="song-cards"></div>
+  <!-- SECTION 1: HERO PARALLAX + ASET MELODY PNG -->
+  <section id="hero" class="hero">
+    <div id="heroBg" class="hero-bg" aria-hidden="true">
+      <picture>
+        <source srcset="assets/images/hero-landing.avif" type="image/avif" />
+        <img src="assets/images/hero-guitarist.jpg" alt="" fetchpriority="high" decoding="async" />
+      </picture>
+    </div>
+    <div class="hero-vignette" aria-hidden="true"></div>
+    <div class="hero-ambient-glow" aria-hidden="true"></div>
+
+    <!-- Lapisan parallax melodi (PNG transparan dengan kecepatan gerak berbeda) -->
+    <div class="parallax-stage" aria-hidden="true">
+      <div class="melody-layer melody-wave-hero" data-parallax data-speed-y="-0.26" data-speed-x="0.16" data-mouse="26" data-rot="-6" data-rot-speed="-0.012">
+        <img src="assets/images/melody-wave.png" alt="" class="idle-float-slow" />
+      </div>
+      <div class="melody-layer melody-clef-right" data-parallax data-speed-y="-0.44" data-speed-x="-0.09" data-mouse="-34" data-rot="10" data-rot-speed="0.022">
+        <img src="assets/images/melody-clef.png" alt="" class="idle-float-med" />
+      </div>
+      <div class="melody-layer melody-clef-left" data-parallax data-speed-y="-0.18" data-speed-x="0.07" data-mouse="16" data-rot="-16" data-rot-speed="-0.015">
+        <img src="assets/images/melody-clef.png" alt="" class="idle-float-rev" />
+      </div>
+    </div>
+
+    <div class="hero-fade-bottom" aria-hidden="true"></div>
+
+    <!-- Konten teks utama hero -->
+    <div id="heroContent" class="hero-content">
+      <span class="hero-eyebrow">
+        <span class="eyebrow-pulse" aria-hidden="true"></span>
+        Touchless 4-Lane Rhythm Filter · MediaPipe 21 Landmarks
+      </span>
+      <h1 class="hero-title">Pinch the Beat</h1>
+      <p class="hero-subtitle">
+        Mainkan tuts musik tanpa menyentuh layar. Cukup jepit jarimu di depan kamera dan biarkan setiap irama menyala secara <em>real-time</em>.
+      </p>
+      <div class="hero-actions">
+        <a href="play.html" class="btn-primary">▶ Mulai Bermain</a>
+        <a href="#howto" class="btn-ghost">↓ Pelajari 5 Jari</a>
+      </div>
+    </div>
+
+    <a href="#howto" class="scroll-cue" aria-label="Scroll ke panduan 5 jari">
+      <span class="scroll-mouse" aria-hidden="true"></span>
+      <span>Scroll untuk menjelajah</span>
+    </a>
+  </section>
+
+  <!-- SECTION 2: SCROLL KE SAMPING — PANDUAN 5 JARI (REFERENSI HORIZONTAL GALLERY) -->
+  <section id="howto" class="hscroll-section" aria-label="Panduan 5 jari memainkan musik">
+    <div class="hscroll-sticky">
+      <!-- Aksen melodi halus di latar gelap galeri -->
+      <div class="howto-bg-melody" aria-hidden="true">
+        <div class="melody-layer melody-wave-gallery" data-parallax data-speed-y="-0.08" data-speed-x="-0.14" data-mouse="14" data-rot="4" data-rot-speed="0.004">
+          <img src="assets/images/melody-wave.png" alt="" />
         </div>
-        <button id="startBtn" type="button">▶ Mulai Kamera</button>
-        <p id="status" class="status"></p>
-        <p class="privacy">Semua proses berjalan di browser Anda. Video kamera tidak diunggah ke server mana pun;
-          rekaman hanya tersimpan jika Anda menekan tombol rekam dan mengunduhnya sendiri.</p>
-      </section>
+        <div class="melody-layer melody-clef-gallery" data-parallax data-speed-y="-0.15" data-speed-x="0.06" data-mouse="-18" data-rot="-12" data-rot-speed="0.008">
+          <img src="assets/images/melody-clef.png" alt="" />
+        </div>
+      </div>
+
+      <header class="howto-header" data-reveal>
+        <span class="section-eyebrow">Cara Memainkan · 5 Jari Interaktif</span>
+        <h2>Kuasai 5 Jari, Mainkan Iramanya</h2>
+        <p>
+          Kamera membaca 21 titik tanganmu secara instan. Pertemukan ibu jari dengan keempat jari lainnya untuk menekan tuts di tiap jalur, lalu buka kelima jari untuk memulai lagu dan mengaktifkan Fever ×2.
+        </p>
+      </header>
+
+      <div class="hscroll-viewport">
+        <div id="guideTrack" class="hscroll-track">
+          <!-- Kartu 1: Ibu Jari -->
+          <article class="guide-card" style="--accent: #ffd43b;">
+            <div class="guide-media">
+              <img src="assets/images/guide-thumb.jpg" alt="Ilustrasi 3D Ibu Jari bercahaya emas sebagai titik pemicu" loading="lazy" />
+            </div>
+            <span class="guide-badge"><i aria-hidden="true"></i>Anchor · LM 4</span>
+            <div class="guide-caption">
+              <h3>Ibu Jari</h3>
+              <p>Titik kontak utama. Pertemukan ujung ibu jari dengan jari jalur 1–4 untuk memicu ketukan atau menahan tuts panjang.</p>
+            </div>
+          </article>
+
+          <!-- Kartu 2: Jari Telunjuk -->
+          <article class="guide-card" style="--accent: #ff4d6d;">
+            <div class="guide-media">
+              <img src="assets/images/guide-index.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Telunjuk untuk Jalur 1" loading="lazy" />
+            </div>
+            <span class="guide-badge"><i aria-hidden="true"></i>Jalur 1 · LM 8</span>
+            <div class="guide-caption">
+              <h3>Jari Telunjuk</h3>
+              <p>Jepit Ibu Jari + Telunjuk untuk menekan tuts Jalur 1 tepat di garis hit dan memicu percikan neon merah muda.</p>
+            </div>
+          </article>
+
+          <!-- Kartu 3: Jari Tengah -->
+          <article class="guide-card" style="--accent: #4dabf7;">
+            <div class="guide-media">
+              <img src="assets/images/guide-middle.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Tengah untuk Jalur 2" loading="lazy" />
+            </div>
+            <span class="guide-badge"><i aria-hidden="true"></i>Jalur 2 · LM 12</span>
+            <div class="guide-caption">
+              <h3>Jari Tengah</h3>
+              <p>Jepit Ibu Jari + Jari Tengah untuk menekan tuts Jalur 2; tahan jepitan pada not panjang agar bonus skor aktif.</p>
+            </div>
+          </article>
+
+          <!-- Kartu 4: Jari Manis -->
+          <article class="guide-card" style="--accent: #51cf66;">
+            <div class="guide-media">
+              <img src="assets/images/guide-ring.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Manis untuk Jalur 3" loading="lazy" />
+            </div>
+            <span class="guide-badge"><i aria-hidden="true"></i>Jalur 3 · LM 16</span>
+            <div class="guide-caption">
+              <h3>Jari Manis</h3>
+              <p>Jepit Ibu Jari + Jari Manis untuk Jalur 3. Sistem <em>closest-finger lock</em> menjaga akurasi agar jari lain tidak ikut terpencet.</p>
+            </div>
+          </article>
+
+          <!-- Kartu 5: Jari Kelingking -->
+          <article class="guide-card" style="--accent: #b197fc;">
+            <div class="guide-media">
+              <img src="assets/images/guide-pinky.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Kelingking untuk Jalur 4" loading="lazy" />
+            </div>
+            <span class="guide-badge"><i aria-hidden="true"></i>Jalur 4 · LM 20</span>
+            <div class="guide-caption">
+              <h3>Jari Kelingking</h3>
+              <p>Jepit Ibu Jari + Kelingking untuk Jalur 4 dengan ambang batas khusus agar tetap nyaman dijangkau dan responsif.</p>
+            </div>
+          </article>
+
+          <!-- Kartu 6: Telapak Terbuka (5 Jari) -->
+          <article class="guide-card guide-card-fever" style="--accent: #ffd43b;">
+            <div class="guide-media">
+              <img src="assets/images/guide-palm.jpg" alt="Ilustrasi 3D 5 jari terbuka dengan aura emas untuk Mulai dan Fever Mode" loading="lazy" />
+            </div>
+            <span class="guide-badge"><i aria-hidden="true"></i>5 Jari · Mulai &amp; Fever ×2</span>
+            <div class="guide-caption">
+              <h3>Telapak Terbuka</h3>
+              <p>Buka kelima jari selama 0,2 detik untuk memulai lagu, main lagi, atau aktifkan <strong>Fever Mode ×2 + Shield</strong> saat gauge penuh!</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Kontrol progres & navigasi cepat galeri -->
+      <div class="hscroll-controls">
+        <span id="guideCounter" class="guide-counter">01 / 06</span>
+        <div class="guide-progress-track" aria-hidden="true">
+          <div id="guideProgressFill" class="guide-progress-fill"></div>
+        </div>
+        <div class="guide-nav-btns">
+          <button id="guidePrev" class="icon-btn" type="button" aria-label="Kartu sebelumnya">←</button>
+          <button id="guideNext" class="icon-btn" type="button" aria-label="Kartu berikutnya">→</button>
+        </div>
+      </div>
     </div>
-    <div class="toolbar">
-      <select id="songSelect" class="song-select" aria-label="Pilih lagu" hidden></select>
-      <button id="restartBtn" class="secondary" type="button" hidden>↻ Mulai Ulang</button>
-      <button id="menuBtn" class="secondary" type="button" hidden>⌂ Menu</button>
-      <button id="recBtn" type="button" hidden>⏺ Rekam</button>
+  </section>
+
+  <!-- SECTION 3: DAFTAR LAGU & TAUTAN KE ARENA FILTER 60 FPS -->
+  <section id="songs" class="songs-section" aria-label="Pilih lagu dan mulai filter">
+    <div class="play-bg-melody" aria-hidden="true">
+      <div class="melody-layer melody-clef-play-l" data-parallax data-speed-y="-0.14" data-speed-x="0.05" data-mouse="12" data-rot="-18" data-rot-speed="-0.008">
+        <img src="assets/images/melody-clef.png" alt="" />
+      </div>
+      <div class="melody-layer melody-wave-play-r" data-parallax data-speed-y="-0.1" data-speed-x="-0.08" data-mouse="-12" data-rot="8" data-rot-speed="0.006">
+        <img src="assets/images/melody-wave.png" alt="" />
+      </div>
     </div>
-  </main>
-  <script type="module" src="js/main.js"></script>
+
+    <div class="songs-inner">
+      <header class="songs-header" data-reveal>
+        <span class="section-eyebrow">Panggung Terpisah · Target 60 FPS</span>
+        <h2>Pilih Lagu &amp; Masuk ke Arena</h2>
+        <p>
+          Filter kamera dijalankan di halaman arena terpisah agar bebas beban efek parallax dan tetap mulus hingga 60 FPS. Pilih lagu di bawah untuk langsung membuka panggung.
+        </p>
+      </header>
+
+      <div id="landingSongs" class="landing-songs" data-reveal></div>
+
+      <div class="songs-cta" data-reveal>
+        <a href="play.html" class="btn-primary">▶ Buka Filter &amp; Mulai Main</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <p><strong>Pinch the Beat</strong> · Filter Interaktif Sistem Teknologi Multimedia · Diproses 100% di Browser Anda</p>
+  </footer>
+
+  <script type="module" src="js/parallax.js"></script>
 </body>
 </html>

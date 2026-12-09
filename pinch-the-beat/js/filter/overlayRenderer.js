@@ -41,13 +41,30 @@ export class OverlayRenderer {
    */
   constructor(canvas, cfg, effects) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
+    this.ctx = canvas.getContext("2d", { alpha: false });
     this.cfg = cfg;
     this.effects = effects;
     this.mascot = cfg.MASCOT_URL ? new MascotAnimator(cfg.MASCOT_URL, cfg.MASCOT_BACK_URL) : null;
     /** Transisi halus 0..1 untuk efek spesial Hype (terbuka saat combo >= MASCOT_COMBO_THRESHOLD). */
     this.hypeBlend = 0;
     this._lastT = 0;
+
+    // Cache geometri jalur agar tidak mengalokasi objek baru di tiap panggilan laneRect().
+    this._cachedW = 0;
+    this._lanes = [
+      { x: 0, w: 0 },
+      { x: 0, w: 0 },
+      { x: 0, w: 0 },
+      { x: 0, w: 0 },
+    ];
+
+    // Kanvas offscreen kecil untuk vignette Beat Pulse agar tidak memanggil createRadialGradient 1280×720 tiap frame.
+    this._vigCanvas = document.createElement("canvas");
+    this._vigCanvas.width = 256;
+    this._vigCanvas.height = 144;
+    this._vigCtx = this._vigCanvas.getContext("2d");
+    this._vigHue = -1;
+    this._vigInner = false;
   }
 
   /** Lebar canvas (px). */
@@ -71,9 +88,18 @@ export class OverlayRenderer {
    * @returns {{x:number, w:number}}
    */
   laneRect(lane) {
-    const areaW = this.W * 0.56;
-    const w = areaW / 4;
-    return { x: (this.W - areaW) / 2 + lane * w, w };
+    const W = this.W;
+    if (W !== this._cachedW) {
+      this._cachedW = W;
+      const areaW = W * 0.56;
+      const w = areaW / 4;
+      const left = (W - areaW) / 2;
+      for (let i = 0; i < 4; i++) {
+        this._lanes[i].x = left + i * w;
+        this._lanes[i].w = w;
+      }
+    }
+    return this._lanes[lane];
   }
 
   /**
@@ -166,21 +192,37 @@ export class OverlayRenderer {
     ctx.fillRect(0, 0, W, H);
   }
 
-  /** Layer 2: EFEK AUDIO "Beat Pulse" — vignette berwarna yang menyala penuh saat Hype (10× combo) & Fever. */
+  /** Layer 2: EFEK AUDIO "Beat Pulse" — vignette offscreen ter-cache yang menyala penuh saat Hype & Fever. */
   drawBeatPulse(beat, fever, hypeBlend, t) {
     const { ctx, W, H } = this;
     const e = beat.energy;
     const colorBoost = fever ? 1 : hypeBlend;
     const hue = fever ? (t * 140) % 360 : hypeBlend > 0.01 ? (t * 55 + 290) % 360 : 260;
-    const g = ctx.createRadialGradient(W / 2, H / 2, H * (0.2 - colorBoost * 0.05), W / 2, H / 2, H * (0.75 + e * 0.25));
-    g.addColorStop(0, colorBoost > 0 ? `hsla(${(hue + 40) % 360} 90% 55% / ${colorBoost * 0.1})` : "rgba(0,0,0,0)");
-    g.addColorStop(1, `hsla(${hue} 92% 56% / ${0.15 + colorBoost * 0.34 + e * 0.55})`);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    const qHue = Math.round(hue / 6) * 6;
+    const hasInner = colorBoost > 0.01;
+
+    if (qHue !== this._vigHue || hasInner !== this._vigInner) {
+      this._vigHue = qHue;
+      this._vigInner = hasInner;
+      const vw = this._vigCanvas.width;
+      const vh = this._vigCanvas.height;
+      const vc = this._vigCtx;
+      const g = vc.createRadialGradient(vw / 2, vh / 2, vh * 0.18, vw / 2, vh / 2, vh * 0.85);
+      g.addColorStop(0, hasInner ? `hsla(${(qHue + 40) % 360} 90% 55% / 0.14)` : "rgba(0,0,0,0)");
+      g.addColorStop(1, `hsla(${qHue} 92% 56% / 1)`);
+      vc.clearRect(0, 0, vw, vh);
+      vc.fillStyle = g;
+      vc.fillRect(0, 0, vw, vh);
+    }
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.95, 0.18 + colorBoost * 0.34 + e * 0.55);
+    ctx.drawImage(this._vigCanvas, 0, 0, W, H);
+    ctx.restore();
 
     for (const r of this.effects.rings) {
       const k = 1 - r.life / 0.6;
-      ctx.strokeStyle = `hsla(${hue} 90% 70% / ${r.life / 0.6 * (0.6 + colorBoost * 0.25)})`;
+      ctx.strokeStyle = `hsla(${qHue} 90% 70% / ${r.life / 0.6 * (0.6 + colorBoost * 0.25)})`;
       ctx.lineWidth = 6 * (1 - k) + 1;
       ctx.beginPath();
       ctx.arc(W / 2, this.hitY, 40 + k * W * 0.45, 0, Math.PI * 2);
@@ -204,19 +246,21 @@ export class OverlayRenderer {
       ctx.restore();
     }
 
-    // Garis pemisah vertikal antar jalur (5 garis tepi untuk 4 kolom).
+    // Garis pemisah vertikal antar jalur (5 garis dalam 1 path, 2 pass tanpa shadowBlur).
     ctx.save();
-    ctx.strokeStyle = colorful ? "rgba(255, 255, 255, 0.62)" : "rgba(255, 255, 255, 0.45)";
-    ctx.shadowColor = colorful ? `hsla(${(t * (f.fever ? 140 : 55)) % 360} 95% 70% / 0.85)` : "rgba(165, 216, 255, 0.8)";
-    ctx.shadowBlur = 4 + boost * 8 + f.beat.energy * 14;
-    ctx.lineWidth = 1.5;
+    ctx.beginPath();
     for (let i = 0; i <= 4; i++) {
       const lx = i < 4 ? this.laneRect(i).x : this.laneRect(3).x + this.laneRect(3).w;
-      ctx.beginPath();
       ctx.moveTo(lx, 0);
       ctx.lineTo(lx, H);
-      ctx.stroke();
     }
+    ctx.strokeStyle = colorful ? `hsla(${(t * (f.fever ? 140 : 55)) % 360} 95% 70% / 0.24)` : "rgba(165, 216, 255, 0.2)";
+    ctx.lineWidth = 5 + boost * 3 + f.beat.energy * 4;
+    ctx.stroke();
+
+    ctx.strokeStyle = colorful ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.48)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -267,32 +311,19 @@ export class OverlayRenderer {
       }
 
       ctx.save();
-      // Badan tuts: gelap kontras di mode normal, menyala berwarna penuh saat Hype (10× combo) / Fever / ditahan.
-      const grad = ctx.createLinearGradient(0, ty, 0, ty + h);
-      if (holding || colorful) {
-        grad.addColorStop(0, "#ffffff");
-        grad.addColorStop(0.14, holding ? "#4dabf7" : color);
-        grad.addColorStop(1, holding ? color : f.fever ? "#1864ab" : "#1c2b59");
-      } else {
-        grad.addColorStop(0, "#0e3a6d");
-        grad.addColorStop(0.38, "#070b14");
-        grad.addColorStop(1, "#020307");
-      }
-      ctx.fillStyle = grad;
+      // Badan tuts tanpa createLinearGradient/clip/shadowBlur per tuts agar konstan 60 FPS.
+      ctx.fillStyle = holding ? "#1c7ed6" : colorful ? color : "#070b14";
       roundRect(ctx, tx, ty, tw, h, 4);
       ctx.fill();
 
-      // Kilau lengkung di bagian atas tuts + aksen warna jalur di tepi bawah.
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = holding || colorful ? "rgba(255, 255, 255, 0.28)" : "rgba(130, 200, 255, 0.14)";
-      ctx.beginPath();
-      ctx.ellipse(tx + tw / 2, ty + Math.min(tileH, h) * 0.24, tw * 0.65, Math.min(tileH, h) * 0.22, 0, Math.PI, Math.PI * 2);
+      // Kilau atas bergaya Piano Tiles & garis aksen warna jalur di tepi bawah.
+      const glossH = Math.min(tileH, h) * 0.24;
+      ctx.fillStyle = holding || colorful ? "rgba(255, 255, 255, 0.3)" : "rgba(22, 78, 148, 0.52)";
+      roundRect(ctx, tx + 2, ty + 2, tw - 4, glossH, 3);
       ctx.fill();
 
       ctx.fillStyle = color;
-      ctx.fillRect(tx, ty + h - 4, tw, 4);
-      ctx.restore();
+      ctx.fillRect(tx + 1, ty + h - 4, tw - 2, 4);
 
       // Garis tepi tuts yang tegas.
       ctx.strokeStyle = holding || colorful ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.24)";
@@ -300,7 +331,7 @@ export class OverlayRenderer {
       roundRect(ctx, tx, ty, tw, h, 4);
       ctx.stroke();
 
-      // Motif lingkaran & garis vertikal di dalam tuts (memanjang otomatis pada hold note).
+      // Motif lingkaran & garis vertikal di dalam tuts (2-pass halo tanpa shadowBlur).
       const cx = tx + tw / 2;
       const headCy = ty + h - Math.min(tileH * 0.32, h * 0.32);
       const r = Math.max(7, Math.min(tw, tileH) * 0.09);
@@ -313,10 +344,14 @@ export class OverlayRenderer {
       ctx.lineTo(cx, headCy - r);
       ctx.stroke();
 
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = holding ? 8 : 6;
+      ctx.beginPath();
+      ctx.arc(cx, headCy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
       ctx.globalAlpha = 0.95;
-      ctx.shadowColor = ringColor;
-      ctx.shadowBlur = holding ? 16 : 10;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.arc(cx, headCy, r, 0, Math.PI * 2);
       ctx.stroke();
@@ -335,11 +370,12 @@ export class OverlayRenderer {
       const leftEdge = this.laneRect(0).x;
       const totalW = this.laneRect(3).x + this.laneRect(3).w - leftEdge;
       ctx.save();
-      ctx.strokeStyle = "#ffd43b";
-      ctx.shadowColor = "#ffd43b";
-      ctx.shadowBlur = 22;
-      ctx.lineWidth = 4;
       roundRect(ctx, leftEdge - 2, topY - 4, totalW + 4, boxH + 8, 8);
+      ctx.strokeStyle = "rgba(255, 212, 59, 0.28)";
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.strokeStyle = "#ffd43b";
+      ctx.lineWidth = 3.5;
       ctx.stroke();
       ctx.restore();
     }
@@ -354,17 +390,18 @@ export class OverlayRenderer {
       const pressed = f.pinch.pressed[i];
 
       if (pressed) {
-        const g = ctx.createLinearGradient(0, topY, 0, topY + boxH);
-        g.addColorStop(0, "#74c0fc");
-        g.addColorStop(1, color);
-        ctx.fillStyle = g;
+        ctx.fillStyle = color;
         ctx.globalAlpha = 0.88;
+        roundRect(ctx, tx, topY, tw, boxH, 4);
+        ctx.fill();
+        ctx.fillStyle = "rgba(116, 192, 252, 0.45)";
+        ctx.fillRect(tx + 2, topY + 2, tw - 4, boxH * 0.42);
       } else {
         ctx.fillStyle = "rgba(8, 14, 28, 0.55)";
         ctx.globalAlpha = 1;
+        roundRect(ctx, tx, topY, tw, boxH, 4);
+        ctx.fill();
       }
-      roundRect(ctx, tx, topY, tw, boxH, 4);
-      ctx.fill();
 
       // Aksen warna jalur di bawah tombol agar tetap jelas pemetaan jarinya.
       ctx.globalAlpha = pressed ? 1 : 0.75;
@@ -467,7 +504,7 @@ export class OverlayRenderer {
     // Performa (kanan atas) — wajib tampil sesuai ketentuan tugas.
     ctx.textAlign = "right";
     ctx.font = "600 18px ui-monospace, monospace";
-    const fpsColor = f.perf.fps >= 15 ? "#8ce99a" : "#ff8787";
+    const fpsColor = f.perf.fps >= 50 ? "#8ce99a" : f.perf.fps >= 30 ? "#ffd43b" : "#ff8787";
     ctx.fillStyle = fpsColor;
     ctx.fillText(`FPS ${f.perf.fps.toFixed(0)}`, W - 24, 20);
     ctx.fillStyle = "#fff";
@@ -545,22 +582,36 @@ export class OverlayRenderer {
     ctx.restore();
   }
 
-  /** Overlay debug (tombol D): nilai d_norm tiap jari dan offset input, untuk kalibrasi. */
+  /** Overlay debug (tombol D): nilai d_norm 3D, curl, status lock tiap jari dan offset input. */
   drawDebug(f) {
     const { ctx, H } = this;
     ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.fillRect(16, H - 150, 340, 134);
-    ctx.font = "15px ui-monospace, monospace";
+    ctx.fillStyle = "rgba(0,0,0,0.68)";
+    ctx.fillRect(16, H - 154, 470, 138);
+    ctx.font = "14px ui-monospace, monospace";
     ctx.textBaseline = "top";
     ctx.fillStyle = "#fff";
-    ctx.fillText(`songTime ${f.songTime.toFixed(3)} s   INPUT_OFFSET ${(f.inputOffset * 1000).toFixed(0)} ms`, 26, H - 142);
+    const mode = f.pinch.mode ?? "2D";
+    ctx.fillText(
+      `songTime ${f.songTime.toFixed(3)}s  OFFSET ${(f.inputOffset * 1000).toFixed(0)}ms  TRACK ${mode}`,
+      26,
+      H - 144,
+    );
     for (let i = 0; i < 4; i++) {
       const d = f.pinch.distances?.[i];
+      const c = f.pinch.curls?.[i];
+      const tag = f.pinch.pressed[i]
+        ? "PRESS"
+        : f.pinch.pending === i
+          ? "WAIT "
+          : f.pinch.suppressed?.[i]
+            ? "SUPP "
+            : "  -  ";
       ctx.fillStyle = this.cfg.LANE_COLORS[i];
       ctx.fillText(
-        `${this.cfg.LANE_NAMES[i].padEnd(10)} d=${d === undefined ? "  -  " : d.toFixed(3)}  on<${this.cfg.PINCH_PRESS[i]}`,
-        26, H - 118 + i * 22,
+        `${this.cfg.LANE_NAMES[i].padEnd(10)} d=${d === undefined ? "  -  " : d.toFixed(3)} (<${this.cfg.PINCH_PRESS[i].toFixed(2)})  curl=${c === undefined ? " - " : c.toFixed(2)}  [${tag}]`,
+        26,
+        H - 118 + i * 24,
       );
     }
     ctx.restore();

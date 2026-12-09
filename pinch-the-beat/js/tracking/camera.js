@@ -16,7 +16,7 @@ export async function openCamera(video, { width, height }) {
     throw new Error("Browser tidak mendukung akses kamera (getUserMedia). Gunakan Chrome/Edge/Firefox terbaru via HTTPS.");
   }
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: width }, height: { ideal: height }, facingMode: "user" },
+    video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: 60, min: 30 }, facingMode: "user" },
     audio: false,
   });
   video.srcObject = stream;

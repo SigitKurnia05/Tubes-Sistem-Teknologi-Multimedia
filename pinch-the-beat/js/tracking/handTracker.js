@@ -16,6 +16,10 @@ export class HandTracker {
     this.landmarker = null;
     /** Delegate yang akhirnya dipakai ("GPU" atau "CPU"), untuk ditampilkan di laporan. */
     this.delegate = null;
+    /** @type {Landmark[] | null} 21 landmark 3D dalam meter (MediaPipe worldLandmarks). */
+    this.worldLandmarks = null;
+    /** Timestamp terakhir yang dikirim ke MediaPipe agar selalu monoton naik. */
+    this._lastTimestamp = -1;
   }
 
   /**
@@ -33,10 +37,11 @@ export class HandTracker {
           runningMode: "VIDEO",
           numHands: 1,
           minHandDetectionConfidence: 0.5,
-          minHandPresenceConfidence: 0.5,
-          minTrackingConfidence: 0.5,
+          minHandPresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45,
         });
         this.delegate = delegate;
+        this._lastTimestamp = -1;
         return;
       } catch (err) {
         console.warn(`HandLandmarker gagal dengan delegate ${delegate}:`, err);
@@ -53,9 +58,16 @@ export class HandTracker {
    */
   detect(video, timestampMs) {
     if (!this.landmarker) return null;
-    const result = this.landmarker.detectForVideo(video, timestampMs);
+    const ts = Math.max(Math.round(timestampMs), this._lastTimestamp + 1);
+    this._lastTimestamp = ts;
+    const result = this.landmarker.detectForVideo(video, ts);
     const hand = result.landmarks?.[0];
-    if (!hand) return null;
+    if (!hand) {
+      this.worldLandmarks = null;
+      return null;
+    }
+    const world = result.worldLandmarks?.[0];
+    this.worldLandmarks = world ? world.map((p) => ({ x: -p.x, y: p.y, z: p.z })) : null;
     // Mirror horizontal: tampilan kamera dibalik seperti cermin, jadi koordinat x juga dibalik.
     return hand.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z }));
   }
@@ -64,5 +76,7 @@ export class HandTracker {
   close() {
     this.landmarker?.close();
     this.landmarker = null;
+    this.worldLandmarks = null;
+    this._lastTimestamp = -1;
   }
 }

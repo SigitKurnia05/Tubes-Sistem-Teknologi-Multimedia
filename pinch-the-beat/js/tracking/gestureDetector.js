@@ -3,7 +3,7 @@
  * Dipakai untuk: mulai permainan, mengaktifkan Fever Mode, dan main lagi.
  * PIC: Anggota 1.
  */
-import { FINGER_TIP_PIP, LM, dist2D } from "./geometry.js";
+import { FINGER_TIP_PIP, LM, dist2D, dist3D } from "./geometry.js";
 
 /**
  * @typedef {Object} PalmState
@@ -28,27 +28,33 @@ export class PalmGestureDetector {
   /**
    * Telapak dianggap terbuka jika keempat jari lurus (ujung lebih jauh dari pergelangan
    * daripada sendi PIP) dan tidak ada jari yang sedang dekat ke ibu jari.
-   * @param {Array<{x:number,y:number}>} lm
+   * Memakai `worldLandmarks` 3D jika tersedia agar tetap akurat saat telapak miring ke kamera.
+   * @param {Array<{x:number,y:number,z?:number}>} lm
    * @param {number[]} distances d_norm dari PinchDetector.
+   * @param {Array<{x:number,y:number,z?:number}> | null} [worldLm=null]
    * @returns {boolean}
    */
-  isOpenPalm(lm, distances) {
-    const wrist = lm[LM.WRIST];
-    const fingersStraight = FINGER_TIP_PIP.every(
-      ([tip, pip]) => dist2D(lm[tip], wrist, this.aspect) > dist2D(lm[pip], wrist, this.aspect) * 1.1,
-    );
+  isOpenPalm(lm, distances, worldLm = null) {
+    const fingersStraight = worldLm
+      ? FINGER_TIP_PIP.every(
+          ([tip, pip]) => dist3D(worldLm[tip], worldLm[LM.WRIST]) > dist3D(worldLm[pip], worldLm[LM.WRIST]) * 1.1,
+        )
+      : FINGER_TIP_PIP.every(
+          ([tip, pip]) => dist2D(lm[tip], lm[LM.WRIST], this.aspect) > dist2D(lm[pip], lm[LM.WRIST], this.aspect) * 1.1,
+        );
     const thumbAway = Math.min(...distances) > 0.6;
     return fingersStraight && thumbAway;
   }
 
   /**
-   * @param {Array<{x:number,y:number}> | null} lm
+   * @param {Array<{x:number,y:number,z?:number}> | null} lm
    * @param {number[] | null} distances
    * @param {number} nowSec Waktu sekarang (detik).
+   * @param {Array<{x:number,y:number,z?:number}> | null} [worldLm=null]
    * @returns {PalmState}
    */
-  update(lm, distances, nowSec) {
-    const open = !!lm && !!distances && this.isOpenPalm(lm, distances);
+  update(lm, distances, nowSec, worldLm = null) {
+    const open = !!lm && !!distances && this.isOpenPalm(lm, distances, worldLm);
     if (!open) {
       this._holdStart = null;
       this._fired = false; // harus ditutup dulu sebelum bisa memicu lagi

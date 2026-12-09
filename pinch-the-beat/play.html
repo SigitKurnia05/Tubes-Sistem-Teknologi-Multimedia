@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arena Filter · Pinch the Beat</title>
+  <link rel="stylesheet" href="css/play.css" />
+</head>
+<body>
+  <header class="play-topbar">
+    <a href="index.html" class="back-link">← Beranda</a>
+    <div class="topbar-right">
+      <span class="topbar-title">Pinch the Beat</span>
+      <span class="fps-badge">60 FPS Arena</span>
+    </div>
+  </header>
+
+  <main class="app">
+    <div class="stage-wrap">
+      <canvas id="stage" width="1280" height="720"></canvas>
+      <video id="cam" muted playsinline></video>
+
+      <section id="intro" class="intro">
+        <h1>Pinch the Beat</h1>
+        <p class="intro-sub">Game ritme 4 jalur tanpa sentuhan. Jepit ibu jari dengan jari lain tepat di garis bawah.</p>
+        <p class="intro-lanes">
+          <span><b class="dot" style="background:#ff4d6d"></b>Telunjuk · 1</span>
+          <span><b class="dot" style="background:#4dabf7"></b>Tengah · 2</span>
+          <span><b class="dot" style="background:#51cf66"></b>Manis · 3</span>
+          <span><b class="dot" style="background:#b197fc"></b>Kelingking · 4</span>
+          <span><b class="dot" style="background:#ffd43b"></b>✋ Mulai / Fever</span>
+        </p>
+        <p class="shortcut-line">
+          <kbd>Spasi</kbd> mulai/Fever · <kbd>Enter</kbd> ulang · <kbd>Esc</kbd> menu · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> offset
+        </p>
+
+        <div class="song-picker" role="radiogroup" aria-label="Pilih lagu">
+          <span class="song-picker-label">Pilih Lagu</span>
+          <div id="songCards" class="song-cards"></div>
+        </div>
+
+        <button id="startBtn" type="button">▶ Mulai Kamera</button>
+        <p id="status" class="status"></p>
+        <p class="privacy">
+          Semua proses berjalan di browser Anda. Video kamera tidak diunggah ke server mana pun; rekaman hanya tersimpan jika Anda menekan tombol rekam dan mengunduhnya sendiri.
+        </p>
+      </section>
+    </div>
+
+    <div class="toolbar">
+      <select id="songSelect" class="song-select" aria-label="Pilih lagu" hidden></select>
+      <button id="restartBtn" class="secondary" type="button" hidden>↻ Mulai Ulang</button>
+      <button id="menuBtn" class="secondary" type="button" hidden>⌂ Menu</button>
+      <button id="recBtn" type="button" hidden>⏺ Rekam</button>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
