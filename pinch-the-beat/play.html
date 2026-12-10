@@ -11,6 +11,17 @@
   <link rel="stylesheet" href="css/play.css" />
 </head>
 <body>
+  <!-- Latar konser statis ringan di belakang arena (nol animasi saat bermain agar 60 FPS tetap utuh) -->
+  <div class="arena-backdrop" aria-hidden="true">
+    <picture class="arena-photo">
+      <source srcset="assets/images/hero-landing.avif" type="image/avif" />
+      <img src="assets/images/hero-guitarist.jpg" alt="" decoding="async" />
+    </picture>
+    <div class="arena-scrim"></div>
+    <img src="assets/images/melody-wave.png" alt="" class="arena-melody arena-melody-l" decoding="async" />
+    <img src="assets/images/melody-clef.png" alt="" class="arena-melody arena-melody-r" decoding="async" />
+  </div>
+
   <header class="play-topbar">
     <a href="index.html" class="back-link" aria-label="Kembali ke beranda">
       <svg class="btn-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -32,32 +43,49 @@
       <video id="cam" muted playsinline></video>
 
       <section id="intro" class="intro">
-        <h1>Pinch the Beat</h1>
-        <p class="intro-sub">Game ritme 4 jalur tanpa sentuhan. Jepit ibu jari dengan jari lain tepat di garis bawah.</p>
-        <p class="intro-lanes">
-          <span><b class="dot" style="background:#ff4d6d"></b>Telunjuk · 1</span>
-          <span><b class="dot" style="background:#4dabf7"></b>Tengah · 2</span>
-          <span><b class="dot" style="background:#51cf66"></b>Manis · 3</span>
-          <span><b class="dot" style="background:#b197fc"></b>Kelingking · 4</span>
-          <span><b class="dot" style="background:#ffd43b"></b>✋ Mulai / Fever</span>
-        </p>
-        <p class="shortcut-line">
-          <kbd>Spasi</kbd> mulai/Fever · <kbd>Enter</kbd> ulang · <kbd>Esc</kbd> menu · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> offset
-        </p>
-
-        <div class="song-picker" role="radiogroup" aria-label="Pilih lagu">
-          <span class="song-picker-label">Pilih Lagu</span>
-          <div id="songCards" class="song-cards"></div>
+        <!-- Lapisan visual konser & not melodi PNG (otomatis nonaktif / display:none begitu kamera menyala) -->
+        <div class="intro-bg" aria-hidden="true">
+          <picture class="intro-photo">
+            <source srcset="assets/images/hero-landing.avif" type="image/avif" />
+            <img src="assets/images/hero-guitarist.jpg" alt="" decoding="async" />
+          </picture>
+          <div class="intro-scrim"></div>
+          <img src="assets/images/melody-wave.png" alt="" class="intro-melody intro-wave" decoding="async" />
+          <img src="assets/images/melody-clef.png" alt="" class="intro-melody intro-clef" decoding="async" />
         </div>
 
-        <button id="startBtn" type="button">
-          <svg class="btn-ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
-          <span>Mulai Kamera</span>
-        </button>
-        <p id="status" class="status"></p>
-        <p class="privacy">
-          Semua proses berjalan di browser Anda. Video kamera tidak diunggah ke server mana pun; rekaman hanya tersimpan jika Anda menekan tombol rekam dan mengunduhnya sendiri.
-        </p>
+        <div class="intro-content">
+          <span class="intro-eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            4-Lane Touchless Stage · MediaPipe 21 Landmarks
+          </span>
+          <h1>Pinch the Beat</h1>
+          <p class="intro-sub">Game ritme 4 jalur tanpa sentuhan. Jepit ibu jari dengan jari lain tepat di garis bawah.</p>
+          <div class="intro-lanes" aria-label="Pemetaan jari ke jalur">
+            <span class="lane-chip" style="--chip:#ff4d6d"><b class="dot"></b>Telunjuk · 1</span>
+            <span class="lane-chip" style="--chip:#4dabf7"><b class="dot"></b>Tengah · 2</span>
+            <span class="lane-chip" style="--chip:#51cf66"><b class="dot"></b>Manis · 3</span>
+            <span class="lane-chip" style="--chip:#b197fc"><b class="dot"></b>Kelingking · 4</span>
+            <span class="lane-chip" style="--chip:#ffd43b"><b class="dot"></b>✋ Mulai / Fever</span>
+          </div>
+          <p class="shortcut-line">
+            <kbd>Spasi</kbd> mulai/Fever · <kbd>Enter</kbd> ulang · <kbd>Esc</kbd> menu · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> offset
+          </p>
+
+          <div class="song-picker" role="radiogroup" aria-label="Pilih lagu">
+            <span class="song-picker-label">Pilih Lagu</span>
+            <div id="songCards" class="song-cards"></div>
+          </div>
+
+          <button id="startBtn" type="button" class="start-cta">
+            <svg class="btn-ico" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+            <span>Mulai Kamera</span>
+          </button>
+          <p id="status" class="status"></p>
+          <p class="privacy">
+            Semua proses berjalan di browser Anda. Video kamera tidak diunggah ke server mana pun; rekaman hanya tersimpan jika Anda menekan tombol rekam dan mengunduhnya sendiri.
+          </p>
+        </div>
       </section>
     </div>
 

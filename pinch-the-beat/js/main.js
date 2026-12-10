@@ -53,7 +53,7 @@ function initSongSelector() {
     btn.className = "song-card";
     btn.dataset.songId = song.id;
     btn.setAttribute("role", "radio");
-    btn.innerHTML = `<span class="song-card-title">♪ ${song.title}</span><span class="song-card-sub">${song.subtitle}</span>`;
+    btn.innerHTML = `<span class="song-card-head"><span class="song-card-title">♪ ${song.title}</span><span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="song-card-sub">${song.subtitle}</span>`;
     btn.addEventListener("click", () => {
       selectedSong = song;
       syncSongUi();
@@ -126,6 +126,7 @@ async function boot() {
       audio.loadAssets({ bgmUrl: selectedSong.bgmUrl, notes }),
     ]);
     el.intro.hidden = true;
+    document.body.classList.add("is-live");
     run({ audio, tracker, notes, initialSong: selectedSong });
   } catch (err) {
     console.error(err);
