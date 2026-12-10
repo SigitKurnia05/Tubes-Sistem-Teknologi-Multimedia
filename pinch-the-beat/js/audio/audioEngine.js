@@ -52,7 +52,7 @@ export class AudioEngine {
     // Echo (feedback delay) pada BGM. echoWet = 0 di luar Fever sehingga tidak terdengar.
     // Nilai feedback 0,20 dan wet 0,25 dipilih agar gaung berhenti di 4 lapis:
     // dengan feedback 0,35 ada 6 lapis dan lapis pertama hanya 7 dB di bawah suara
-    // asli, sehingga pada lagu padat seperti DPS gema saling menabrak.
+    // asli, sehingga pada lagu bertempo cepat/padat gema tidak saling menabrak.
     this.delay = ctx.createDelay(2.0);
     this.delay.delayTime.value = this.echoDelaySec;
     this.feedback = ctx.createGain();
