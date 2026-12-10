@@ -42,7 +42,7 @@ export class PalmGestureDetector {
       : FINGER_TIP_PIP.every(
           ([tip, pip]) => dist2D(lm[tip], lm[LM.WRIST], this.aspect) > dist2D(lm[pip], lm[LM.WRIST], this.aspect) * 1.1,
         );
-    const thumbAway = Math.min(...distances) > 0.6;
+    const thumbAway = Math.min(...distances) > 0.48;
     return fingersStraight && thumbAway;
   }
 

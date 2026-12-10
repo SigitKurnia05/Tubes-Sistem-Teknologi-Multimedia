@@ -40,6 +40,12 @@ export const LANE_FINGER_PIPS = [LM.INDEX_PIP, LM.MIDDLE_PIP, LM.RING_PIP, LM.PI
 /** Pangkal (sendi MCP) jari untuk jalur 1..4 (indeks array 0..3). */
 export const LANE_FINGER_MCPS = [LM.INDEX_MCP, LM.MIDDLE_MCP, LM.RING_MCP, LM.PINKY_MCP];
 
+/** Proporsi ruas distal ibu jari (TIP -> IP) yang dipakai sebagai permukaan kontak pad-to-pad. */
+export const THUMB_PAD_RATIO = 0.45;
+
+/** Proporsi ruas distal tiap jari (TIP -> DIP) agar kontak alami jari tengah & manis terukur akurat. */
+export const LANE_PAD_RATIOS = [0.45, 0.65, 0.65, 0.5];
+
 /** Rantai 4 sendi [MCP, PIP, DIP, TIP] per jalur 0..3 untuk hitung kelengkungan (curl) jari. */
 export const LANE_FINGER_CHAINS = [
   [LM.INDEX_MCP, LM.INDEX_PIP, LM.INDEX_DIP, LM.INDEX_TIP],
@@ -132,30 +138,189 @@ export function palmSize3DNorm(lm, aspect, zWeight = 0.75) {
 }
 
 /**
- * Skala telapak 3D yang lebih tahan jitter: rata-rata 3 tulang metakarpal utama (telunjuk, tengah, manis).
- * Tetap dalam skala yang setara dengan `palmSize3D` (~9 cm pada tangan dewasa).
+ * Rasio keterbukaan frontal telapak pada bidang kamera 2D (0 = menghadap samping/edge-on, ~1 = menghadap kamera).
+ * Dipakai untuk mengatur bobot sumbu Z secara adaptif agar noise Z monokular tidak mengalahkan kontak 2D.
+ * @param {Array<{x:number,y:number}>} lm
+ * @param {number} aspect
+ * @returns {number}
+ */
+export function palmFrontalRatio2D(lm, aspect) {
+  const knuckleW = dist2D(lm[LM.INDEX_MCP], lm[LM.PINKY_MCP], aspect);
+  const axialL =
+    (dist2D(lm[LM.WRIST], lm[LM.INDEX_MCP], aspect) +
+      dist2D(lm[LM.WRIST], lm[LM.MIDDLE_MCP], aspect) +
+      dist2D(lm[LM.WRIST], lm[LM.RING_MCP], aspect)) /
+    3;
+  return Math.max(0, Math.min(1, knuckleW / Math.max(1e-6, axialL * 0.78)));
+}
+
+/**
+ * Skala telapak 3D yang tahan jitter & foreshortening kemiringan tangan (`worldLandmarks`).
+ * Memadukan panjang sumbu metakarpal dengan lebar pangkal jari agar tangan yang sedikit menunduk
+ * ke kamera tidak mengecilkan pembagi skala.
  * @param {Array<{x:number,y:number,z?:number}>} wlm
  * @returns {number}
  */
 export function robustPalmSize3D(wlm) {
   const w = wlm[LM.WRIST];
-  return (dist3D(w, wlm[LM.INDEX_MCP]) + dist3D(w, wlm[LM.MIDDLE_MCP]) + dist3D(w, wlm[LM.RING_MCP])) / 3;
+  const axial = (dist3D(w, wlm[LM.INDEX_MCP]) + dist3D(w, wlm[LM.MIDDLE_MCP]) + dist3D(w, wlm[LM.RING_MCP])) / 3;
+  const knuckle = dist3D(wlm[LM.INDEX_MCP], wlm[LM.PINKY_MCP]) * 1.18;
+  return Math.max(axial, 0.55 * axial + 0.45 * knuckle);
 }
 
 /**
- * Skala telapak 3D ternormalisasi pada frame kamera (rata-rata 3 metakarpal, tahan kemiringan pitch/yaw).
+ * Skala telapak 3D ternormalisasi pada frame kamera (tahan kemiringan pitch/yaw & foreshortening).
  * @param {Array<{x:number,y:number,z?:number}>} lm
  * @param {number} aspect
- * @param {number} [zWeight=0.55]
+ * @param {number} [zWeight=0.22]
  * @returns {number}
  */
-export function robustPalmSize3DNorm(lm, aspect, zWeight = 0.55) {
+export function robustPalmSize3DNorm(lm, aspect, zWeight = 0.22) {
   const w = lm[LM.WRIST];
-  return (
-    dist3DNorm(w, lm[LM.INDEX_MCP], aspect, zWeight) +
-    dist3DNorm(w, lm[LM.MIDDLE_MCP], aspect, zWeight) +
-    dist3DNorm(w, lm[LM.RING_MCP], aspect, zWeight)
-  ) / 3;
+  const axial =
+    (dist3DNorm(w, lm[LM.INDEX_MCP], aspect, zWeight) +
+      dist3DNorm(w, lm[LM.MIDDLE_MCP], aspect, zWeight) +
+      dist3DNorm(w, lm[LM.RING_MCP], aspect, zWeight)) /
+    3;
+  const knuckle = dist3DNorm(lm[LM.INDEX_MCP], lm[LM.PINKY_MCP], aspect, zWeight) * 1.18;
+  return Math.max(axial, 0.55 * axial + 0.45 * knuckle);
+}
+
+/**
+ * Jarak 3D minimum antara dua segmen `[a0, a1]` dan `[b0, b1]` (closed-form pada kuadrat unit [0,1]^2).
+ * @param {{x:number,y:number,z?:number}} a0
+ * @param {{x:number,y:number,z?:number}} a1
+ * @param {{x:number,y:number,z?:number}} b0
+ * @param {{x:number,y:number,z?:number}} b1
+ * @returns {number}
+ */
+function distSegmentToSegment3D(a0, a1, b0, b1) {
+  const ux = a1.x - a0.x, uy = a1.y - a0.y, uz = (a1.z ?? 0) - (a0.z ?? 0);
+  const vx = b1.x - b0.x, vy = b1.y - b0.y, vz = (b1.z ?? 0) - (b0.z ?? 0);
+  const wx = a0.x - b0.x, wy = a0.y - b0.y, wz = (a0.z ?? 0) - (b0.z ?? 0);
+  const a = ux * ux + uy * uy + uz * uz;
+  const b = ux * vx + uy * vy + uz * vz;
+  const c = vx * vx + vy * vy + vz * vz;
+  const d = ux * wx + uy * wy + uz * wz;
+  const e = vx * wx + vy * wy + vz * wz;
+  const D = a * c - b * b;
+  const EPS = 1e-9;
+
+  let sN, sD = D;
+  let tN, tD = D;
+
+  if (D < EPS) {
+    sN = 0;
+    sD = 1;
+    tN = e;
+    tD = c;
+  } else {
+    sN = b * e - c * d;
+    tN = a * e - b * d;
+    if (sN < 0) {
+      sN = 0;
+      tN = e;
+      tD = c;
+    } else if (sN > sD) {
+      sN = sD;
+      tN = e + b;
+      tD = c;
+    }
+  }
+
+  if (tN < 0) {
+    tN = 0;
+    if (-d < 0) sN = 0;
+    else if (-d > a) sN = sD;
+    else {
+      sN = -d;
+      sD = a;
+    }
+  } else if (tN > tD) {
+    tN = tD;
+    if (-d + b < 0) sN = 0;
+    else if (-d + b > a) sN = sD;
+    else {
+      sN = -d + b;
+      sD = a;
+    }
+  }
+
+  const sc = Math.abs(sN) < EPS || sD < EPS ? 0 : sN / sD;
+  const tc = Math.abs(tN) < EPS || tD < EPS ? 0 : tN / tD;
+  return Math.hypot(wx + sc * ux - tc * vx, wy + sc * uy - tc * vy, wz + sc * uz - tc * vz);
+}
+
+/**
+ * Jarak segmen bantalan ibu jari (`THUMB_TIP -> thumbRatio*IP`) ke segmen bantalan distal jari
+ * (`TIP -> fingerRatio*DIP`) pada `worldLandmarks` 3D dengan bobot kedalaman z adaptif.
+ * @param {Array<{x:number,y:number,z?:number}>} wlm
+ * @param {number} lane 0..3
+ * @param {number} [zWeight=0.22]
+ * @param {number} [thumbRatio=THUMB_PAD_RATIO]
+ * @param {number} [fingerRatio=LANE_PAD_RATIOS[lane]]
+ * @returns {number}
+ */
+export function distThumbToFingerPadWorld(
+  wlm,
+  lane,
+  zWeight = 0.22,
+  thumbRatio = THUMB_PAD_RATIO,
+  fingerRatio = LANE_PAD_RATIOS[lane],
+) {
+  const proj = (p) => ({ x: p.x, y: p.y, z: (p.z ?? 0) * zWeight });
+  const t0 = proj(wlm[LM.THUMB_TIP]);
+  const tIp = proj(wlm[LM.THUMB_IP]);
+  const t1 = {
+    x: t0.x + (tIp.x - t0.x) * thumbRatio,
+    y: t0.y + (tIp.y - t0.y) * thumbRatio,
+    z: t0.z + (tIp.z - t0.z) * thumbRatio,
+  };
+  const f0 = proj(wlm[LANE_FINGER_TIPS[lane]]);
+  const fDip = proj(wlm[LANE_FINGER_DIPS[lane]]);
+  const f1 = {
+    x: f0.x + (fDip.x - f0.x) * fingerRatio,
+    y: f0.y + (fDip.y - f0.y) * fingerRatio,
+    z: f0.z + (fDip.z - f0.z) * fingerRatio,
+  };
+  return distSegmentToSegment3D(t0, t1, f0, f1);
+}
+
+/**
+ * Versi koordinat gambar (dengan koreksi aspect ratio & bobot z adaptif) dari `distThumbToFingerPadWorld`.
+ * @param {Array<{x:number,y:number,z?:number}>} lm
+ * @param {number} lane 0..3
+ * @param {number} aspect
+ * @param {number} [zWeight=0.16]
+ * @param {number} [thumbRatio=THUMB_PAD_RATIO]
+ * @param {number} [fingerRatio=LANE_PAD_RATIOS[lane]]
+ * @returns {number}
+ */
+export function distThumbToFingerPadImg(
+  lm,
+  lane,
+  aspect,
+  zWeight = 0.16,
+  thumbRatio = THUMB_PAD_RATIO,
+  fingerRatio = LANE_PAD_RATIOS[lane],
+) {
+  const zScale = aspect * zWeight;
+  const proj = (p) => ({ x: p.x * aspect, y: p.y, z: (p.z ?? 0) * zScale });
+  const t0 = proj(lm[LM.THUMB_TIP]);
+  const tIp = proj(lm[LM.THUMB_IP]);
+  const t1 = {
+    x: t0.x + (tIp.x - t0.x) * thumbRatio,
+    y: t0.y + (tIp.y - t0.y) * thumbRatio,
+    z: t0.z + (tIp.z - t0.z) * thumbRatio,
+  };
+  const f0 = proj(lm[LANE_FINGER_TIPS[lane]]);
+  const fDip = proj(lm[LANE_FINGER_DIPS[lane]]);
+  const f1 = {
+    x: f0.x + (fDip.x - f0.x) * fingerRatio,
+    y: f0.y + (fDip.y - f0.y) * fingerRatio,
+    z: f0.z + (fDip.z - f0.z) * fingerRatio,
+  };
+  return distSegmentToSegment3D(t0, t1, f0, f1);
 }
 
 /**
@@ -239,7 +404,9 @@ export function fingerCurl3D(wlm, lane) {
   const bMcp = 1 - safeCos3D(v0, v1);
   const bPip = 1 - safeCos3D(v1, v2);
   const bDip = 1 - safeCos3D(v2, v3);
-  return Math.max(0, Math.min(1, (0.35 * bMcp + 0.45 * bPip + 0.2 * bDip) / 1.2));
+  const jointCurl = (0.42 * bMcp + 0.38 * bPip + 0.2 * bDip) / 1.1;
+  const tipPull = Math.max(0, Math.min(1, 1.28 - dist3D(tip, w) / Math.max(1e-6, dist3D(mcp, w) * 1.68)));
+  return Math.max(0, Math.min(1, Math.max(jointCurl, tipPull * 0.85)));
 }
 
 /**
@@ -247,10 +414,10 @@ export function fingerCurl3D(wlm, lane) {
  * @param {Array<{x:number,y:number,z?:number}>} lm
  * @param {number} lane 0..3
  * @param {number} aspect
- * @param {number} [zWeight=0.55]
+ * @param {number} [zWeight=0.22]
  * @returns {number}
  */
-export function fingerCurl3DNorm(lm, lane, aspect, zWeight = 0.55) {
+export function fingerCurl3DNorm(lm, lane, aspect, zWeight = 0.22) {
   const zScale = aspect * zWeight;
   const iso = (p) => ({ x: p.x * aspect, y: p.y, z: (p.z ?? 0) * zScale });
   const [mcpIdx, pipIdx, dipIdx, tipIdx] = LANE_FINGER_CHAINS[lane];
@@ -266,5 +433,7 @@ export function fingerCurl3DNorm(lm, lane, aspect, zWeight = 0.55) {
   const bMcp = 1 - safeCos3D(v0, v1);
   const bPip = 1 - safeCos3D(v1, v2);
   const bDip = 1 - safeCos3D(v2, v3);
-  return Math.max(0, Math.min(1, (0.35 * bMcp + 0.45 * bPip + 0.2 * bDip) / 1.2));
+  const jointCurl = (0.42 * bMcp + 0.38 * bPip + 0.2 * bDip) / 1.1;
+  const tipPull = Math.max(0, Math.min(1, 1.28 - dist3D(tip, w) / Math.max(1e-6, dist3D(mcp, w) * 1.68)));
+  return Math.max(0, Math.min(1, Math.max(jointCurl, tipPull * 0.85)));
 }

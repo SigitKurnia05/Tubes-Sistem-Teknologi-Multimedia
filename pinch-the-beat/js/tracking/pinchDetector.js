@@ -1,55 +1,32 @@
 /**
- * @file Deteksi pinch 4 jari berbasis 3D (worldLandmarks + image 3D), jarak bantalan distal,
- * disambiguasi kelengkungan/gerak jari, hysteresis adaptif, dan smart suppression.
+ * @file Deteksi pinch 4 jari berbasis bantalan distal pad-to-pad adaptif (2.5D/3D),
+ * fusi `worldLandmarks` tahan noise Z monokular, skor disambiguasi Tengah <-> Manis,
+ * hysteresis adaptif, dan pemulihan suppression bebas deadlock.
  * PIC: Anggota 1.
- *
- * Perbaikan utama hasil audit landmark jari tengah & manis:
- *   1. Fusi jarak 3D (worldLandmarks + landmarks.z) agar jari tetangga yang overlap di proyeksi 2D
- *      tidak tertukar dan kemiringan tangan tidak memperbesar d_norm (foreshortening).
- *   2. Jarak titik-ke-segmen bantalan distal (TIP -> 35% DIP) untuk menangkap kontak pad-to-pad
- *      alami pada jari tengah (terpanjang) & jari manis tanpa memperbesar false-positive.
- *   3. Skor pemenang berbasis jarak absolut 3D + bonus curl & kecepatan menutup (tanpa membagi
- *      dengan pressThreshold yang sebelumnya memihak jari manis dibanding jari tengah).
- *   4. Hysteresis adaptif + pemulihan suppression cerdas agar transisi cepat Tengah <-> Manis
- *      dan ketukan berulang tidak mati/miss.
- *   5. Konfirmasi ambiguitas maks. 1 frame hanya saat 2 jari bersebelahan bersaing tipis di tepi ambang.
  */
 import {
-  LANE_FINGER_DIPS,
   LANE_FINGER_TIPS,
   LM,
-  distPointToDistalPad3D,
-  distPointToDistalPad3DNorm,
+  dist2D,
+  distThumbToFingerPadImg,
+  distThumbToFingerPadWorld,
   fingerCurl3D,
   fingerCurl3DNorm,
+  palmFrontalRatio2D,
   robustPalmSize3D,
   robustPalmSize3DNorm,
 } from "./geometry.js";
 
-const DISTAL_PAD_RATIO = 0.35;
-const IMG_Z_WEIGHT = 0.55;
-const WORLD_FUSION_WEIGHT = 0.6;
-const ADAPTIVE_RELEASE_MARGIN = 0.015;
-const ADAPTIVE_RELEASE_LIFT = 0.11;
-const SUPPRESS_CLEAR_MARGIN = 0.04;
-const SUPPRESS_RECLOSE_DROP = 0.05;
-const SUPPRESS_STEADY_HOLD_FRAMES = 2;
-const CLEAR_CONTACT_RATIO = 0.82;
-const NEIGHBOR_AMBIGUITY_PAD = 0.06;
-const SCORE_LEAD_MARGIN = 0.04;
-const CURL_SCORE_WEIGHT = 0.055;
-const CLOSING_SCORE_WEIGHT = 0.18;
-const MAX_CLOSING_DELTA = 0.2;
 const MAX_MISSING_FRAMES = 2;
 
 /**
  * @typedef {Object} PinchResult
  * @property {boolean[]} pressed Status tekan tiap jalur (0..3) setelah frame ini.
  * @property {number[]} events Jalur yang BARU ditekan pada frame ini (rising edge).
- * @property {number[] | null} distances d_norm 3D tiap jari, null jika tangan tidak terdeteksi.
+ * @property {number[] | null} distances d_norm tiap jari, null jika tangan tidak terdeteksi.
  * @property {number[] | null} [curls] Kelengkungan (0..1) tiap jari untuk diagnostik debug.
  * @property {boolean[]} [suppressed] Status jari tertahan oleh closest-finger lock.
- * @property {number} [pending] Jalur yang sedang menunggu konfirmasi ambiguitas 1 frame (-1 jika tidak ada).
+ * @property {number} [pending] Jalur tertunda (-1 karena trigger langsung di frame pertama).
  * @property {"3D"|"2D+Z"|"none"} [mode] Sumber geometri 3D yang aktif.
  */
 
@@ -71,7 +48,7 @@ export class PinchDetector {
     this._minD = [Infinity, Infinity, Infinity, Infinity];
     /** Jarak terjauh sejak jari ditandai suppressed (untuk mendeteksi jepitan baru tanpa deadlock). */
     this._suppressedMaxD = [0, 0, 0, 0];
-    /** Penghitung frame kontak stabil pada jari suppressed setelah jari lain benar-benar terbuka. */
+    /** Penghitung frame kontak stabil pada jari suppressed untuk pemulihan anti-deadlock. */
     this._suppressedHold = [0, 0, 0, 0];
     /** Jarak frame sebelumnya untuk menghitung kecepatan mendekat (closing delta). */
     this._prevD = null;
@@ -135,7 +112,12 @@ export class PinchDetector {
       };
     }
 
-    const palmImg = robustPalmSize3DNorm(lm, this.aspect, IMG_Z_WEIGHT);
+    // 1) Rasio frontal telapak & jarak segmen pad-to-pad dengan bobot Z adaptif terhadap sudut tangan.
+    const frontal = palmFrontalRatio2D(lm, this.aspect);
+    const zWeightImg = 0.14 + (1 - frontal) * 0.42;
+    const zWeightWorld = 0.2 + (1 - frontal) * 0.5;
+
+    const palmImg = robustPalmSize3DNorm(lm, this.aspect, zWeightImg);
     if (palmImg < 1e-6) {
       return {
         pressed: [...this.pressed],
@@ -143,24 +125,17 @@ export class PinchDetector {
         distances: this._lastDistances ? [...this._lastDistances] : null,
         curls: this._lastCurls ? [...this._lastCurls] : null,
         suppressed: [...this.suppressed],
-        pending: this._pendingLane,
+        pending: -1,
         mode: this._lastMode,
       };
     }
     this._missingFrames = 0;
 
-    // 1) Hitung jarak 3D bantalan distal ke ujung ibu jari & kelengkungan (curl) tiap jari.
-    const thumbImg = lm[LM.THUMB_TIP];
     const dImg = [0, 1, 2, 3].map(
-      (i) =>
-        distPointToDistalPad3DNorm(
-          thumbImg,
-          lm[LANE_FINGER_TIPS[i]],
-          lm[LANE_FINGER_DIPS[i]],
-          this.aspect,
-          IMG_Z_WEIGHT,
-          DISTAL_PAD_RATIO,
-        ) / palmImg,
+      (i) => distThumbToFingerPadImg(lm, i, this.aspect, zWeightImg) / palmImg,
+    );
+    const d2DTip = [0, 1, 2, 3].map(
+      (i) => dist2D(lm[LM.THUMB_TIP], lm[LANE_FINGER_TIPS[i]], this.aspect) / palmImg,
     );
 
     const palmWorld = worldLm ? robustPalmSize3D(worldLm) : 0;
@@ -170,143 +145,138 @@ export class PinchDetector {
     /** @type {number[]} */
     let curls;
     if (hasWorld) {
-      const thumbW = worldLm[LM.THUMB_TIP];
-      d = [0, 1, 2, 3].map((i) => {
-        const dWorld =
-          distPointToDistalPad3D(
-            thumbW,
-            worldLm[LANE_FINGER_TIPS[i]],
-            worldLm[LANE_FINGER_DIPS[i]],
-            DISTAL_PAD_RATIO,
-          ) / palmWorld;
-        return WORLD_FUSION_WEIGHT * dWorld + (1 - WORLD_FUSION_WEIGHT) * dImg[i];
-      });
-      curls = [0, 1, 2, 3].map((i) => fingerCurl3D(worldLm, i));
+      const dWorld = [0, 1, 2, 3].map(
+        (i) => distThumbToFingerPadWorld(worldLm, i, zWeightWorld) / palmWorld,
+      );
+      d = [0, 1, 2, 3].map((i) =>
+        frontal >= 0.55
+          ? Math.min(dImg[i], 0.5 * dWorld[i] + 0.5 * dImg[i])
+          : 0.6 * dWorld[i] + 0.4 * dImg[i],
+      );
+      curls = [0, 1, 2, 3].map((i) =>
+        Math.max(fingerCurl3D(worldLm, i), fingerCurl3DNorm(lm, i, this.aspect, zWeightImg)),
+      );
     } else {
       d = dImg;
-      curls = [0, 1, 2, 3].map((i) => fingerCurl3DNorm(lm, i, this.aspect, IMG_Z_WEIGHT));
+      curls = [0, 1, 2, 3].map((i) => fingerCurl3DNorm(lm, i, this.aspect, zWeightImg));
     }
 
+    // 2) Skor dominansi tanpa jeda 1-frame agar ketukan cepat jari Tengah & Manis langsung terpicu.
     const closing = [0, 1, 2, 3].map((i) => (this._prevD ? Math.max(0, this._prevD[i] - d[i]) : 0));
-    // Skor pemenang (lebih kecil = lebih kuat menjepit): jarak 3D absolut + tie-breaker curl & gerak menutup.
     const scores = [0, 1, 2, 3].map(
-      (i) => d[i] - CURL_SCORE_WEIGHT * curls[i] - CLOSING_SCORE_WEIGHT * Math.min(MAX_CLOSING_DELTA, closing[i]),
+      (i) =>
+        0.74 * d[i] +
+        0.26 * Math.min(d2DTip[i], d[i] + 0.16) -
+        0.05 * curls[i] -
+        0.14 * Math.min(0.18, closing[i]),
     );
+    this._pendingLane = -1;
+    this._pendingFrames = 0;
 
-    // 2) Hysteresis adaptif untuk jari yang sedang ditekan:
-    //    lepas jika melewati ambang maksimum ATAU sudah terangkat jelas dari titik kontak terdalamnya.
+    // 3) Hysteresis adaptif responsif untuk jari yang sedang ditekan.
     for (let i = 0; i < 4; i++) {
       if (!this.pressed[i]) continue;
       this._minD[i] = Math.min(this._minD[i], d[i]);
       const absRelease = d[i] > this.press[i] + this.releaseGap;
-      const adaptiveRelease =
-        d[i] > this.press[i] + ADAPTIVE_RELEASE_MARGIN && d[i] > this._minD[i] + ADAPTIVE_RELEASE_LIFT;
+      const adaptiveRelease = d[i] > this.press[i] + 0.008 && d[i] > this._minD[i] + 0.08;
       if (absRelease || adaptiveRelease) {
         this.pressed[i] = false;
         this._minD[i] = Infinity;
       }
     }
 
-    // 3) Pemulihan suppression cerdas (mencegah deadlock Tengah <-> Manis tanpa release-bounce):
+    // 4) Pemulihan suppression bebas deadlock untuk transisi cepat Tengah <-> Manis.
     const anyPressed = this.pressed.some(Boolean);
     for (let i = 0; i < 4; i++) {
       if (!this.suppressed[i]) continue;
       this._suppressedMaxD[i] = Math.max(this._suppressedMaxD[i], d[i]);
-      const openedClear = d[i] > this.press[i] + SUPPRESS_CLEAR_MARGIN;
+      const canLegatoOverride =
+        anyPressed &&
+        this.pressed.every(
+          (p, j) =>
+            !p ||
+            (j !== i &&
+              (d[j] > this._minD[j] + 0.045 || d[j] > this.press[j] * 0.92) &&
+              scores[i] < scores[j] - 0.03),
+        );
+      const readyToRecover = !anyPressed || canLegatoOverride;
+      const openedClear = d[i] >= this.press[i] + 0.01;
       const activelyReclosing =
-        !anyPressed &&
-        this._suppressedMaxD[i] - d[i] >= SUPPRESS_RECLOSE_DROP &&
-        d[i] < this.press[i] * 0.88;
+        readyToRecover &&
+        (this._suppressedMaxD[i] - d[i] >= 0.024 || closing[i] >= 0.02) &&
+        d[i] < this.press[i] * 0.95;
+      const clearlyClosest =
+        readyToRecover &&
+        d[i] < this.press[i] * 0.86 &&
+        [0, 1, 2, 3].every((j) => j === i || d[i] <= d[j] - 0.03);
 
-      let steadyTransferred = false;
+      let holdRecovered = false;
       if (
         !anyPressed &&
-        d[i] < this.press[i] * 0.75 &&
-        (!this._prevD || d[i] <= this._prevD[i] + 0.01) &&
-        [0, 1, 2, 3].every((j) => j === i || d[j] > this.press[j] + 0.08)
+        d[i] < this.press[i] * 0.92 &&
+        closing[i] >= -0.008 &&
+        [0, 1, 2, 3].every((j) => j === i || scores[i] <= scores[j])
       ) {
         this._suppressedHold[i]++;
-        steadyTransferred = this._suppressedHold[i] >= SUPPRESS_STEADY_HOLD_FRAMES;
+        holdRecovered = this._suppressedHold[i] >= 2;
       } else {
         this._suppressedHold[i] = 0;
       }
 
-      if (openedClear || activelyReclosing || steadyTransferred) {
+      if (openedClear || activelyReclosing || clearlyClosest || holdRecovered) {
         this.suppressed[i] = false;
         this._suppressedMaxD[i] = 0;
         this._suppressedHold[i] = 0;
       }
     }
 
-    // 4) Kandidat tekan baru: jari bebas yang jaraknya di bawah ambang tekan.
+    // 5) Kandidat tekan baru (dengan penjaga kelengkungan agar telapak datar miring tidak false-trigger).
+    const postureOk = (i) => curls[i] >= 0.045 && (frontal >= 0.45 || curls[i] >= 0.13);
     const candidates = [];
     for (let i = 0; i < 4; i++) {
-      if (!this.pressed[i] && !this.suppressed[i] && d[i] < this.press[i]) candidates.push(i);
+      if (!this.pressed[i] && !this.suppressed[i] && d[i] < this.press[i] && postureOk(i)) {
+        candidates.push(i);
+      }
     }
 
     const events = [];
-    if (candidates.length === 0) {
-      this._pendingLane = -1;
-      this._pendingFrames = 0;
-    } else {
-      // Pilih kandidat dengan skor 3D terbaik (tidak membagi d/press agar tidak memihak jari manis).
+    if (candidates.length > 0) {
       const winner = candidates.reduce((best, i) => (scores[i] < scores[best] ? i : best));
 
-      // Transfer mulus saat perpindahan cepat (mis. Tengah mulai membuka sementara Manis sudah menempel kuat).
+      // Transfer legato mulus saat jari lama mulai terangkat dan jari baru sudah unggul jelas.
       for (let j = 0; j < 4; j++) {
         if (
           this.pressed[j] &&
-          d[j] > this._minD[j] + 0.08 &&
-          d[j] > d[winner] + 0.06 &&
-          d[winner] < this.press[winner] * 0.85
+          (d[j] > this._minD[j] + 0.045 || d[j] > this.press[j] * 0.92) &&
+          scores[winner] < scores[j] - 0.02
         ) {
           this.pressed[j] = false;
           this._minD[j] = Infinity;
         }
       }
 
-      // Jika ada jari lain yang masih benar-benar menempel lebih dekat, kandidat ini kemungkinan ikut tertarik.
-      const blockedByPressed = this.pressed.some((p, j) => p && d[j] <= d[winner] + 0.04);
-      if (blockedByPressed) {
+      const stillHeld = this.pressed.some((p, j) => p && scores[j] <= scores[winner] + 0.025);
+      if (stillHeld) {
         for (const i of candidates) {
           this.suppressed[i] = true;
-          this._suppressedMaxD[i] = d[i];
+          this._suppressedMaxD[i] = Math.max(this._suppressedMaxD[i], d[i]);
           this._suppressedHold[i] = 0;
         }
-        this._pendingLane = -1;
-        this._pendingFrames = 0;
       } else {
-        // Konfirmasi ambiguitas maks. 1 frame: hanya menahan bila jari tetangga juga sangat dekat
-        // di batas luar ambang dan skor keduanya bersaing tipis (mencegah Tengah <-> Manis tertukar di frame awal).
-        let ambiguous = false;
-        for (const adj of [winner - 1, winner + 1]) {
-          if (adj < 0 || adj > 3 || this.pressed[adj] || this.suppressed[adj]) continue;
-          if (d[adj] <= this.press[adj] + NEIGHBOR_AMBIGUITY_PAD) {
-            const notDeepEnough = d[winner] >= this.press[winner] * CLEAR_CONTACT_RATIO;
-            const tightRace = scores[adj] - scores[winner] < SCORE_LEAD_MARGIN;
-            if (notDeepEnough || tightRace) {
-              ambiguous = true;
-              break;
-            }
+        for (let j = 0; j < 4; j++) {
+          if (this.pressed[j]) {
+            this.pressed[j] = false;
+            this._minD[j] = Infinity;
           }
         }
-
-        if (ambiguous && this._pendingFrames < 1) {
-          this._pendingLane = winner;
-          this._pendingFrames = 1;
-        } else {
-          this._pendingLane = -1;
-          this._pendingFrames = 0;
-          for (const i of candidates) {
-            if (i === winner) {
-              this.pressed[i] = true;
-              this._minD[i] = d[i];
-              events.push(i);
-            } else {
-              this.suppressed[i] = true;
-              this._suppressedMaxD[i] = d[i];
-              this._suppressedHold[i] = 0;
-            }
+        this.pressed[winner] = true;
+        this._minD[winner] = d[winner];
+        events.push(winner);
+        for (const i of candidates) {
+          if (i !== winner) {
+            this.suppressed[i] = true;
+            this._suppressedMaxD[i] = d[i];
+            this._suppressedHold[i] = 0;
           }
         }
       }

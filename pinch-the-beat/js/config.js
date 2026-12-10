@@ -90,8 +90,8 @@ export const CONFIG = Object.freeze({
     {
       id: "laskar-pelangi",
       title: "Laskar Pelangi",
-      subtitle: "Nidji · 90 BPM · 225 dtk",
-      bpm: 90,
+      subtitle: "Nidji · 90.2 BPM · 225 dtk",
+      bpm: 90.2,
       bgmUrl: "assets/audio/Laskar Pelangi.mp3",
       beatmapUrl: "assets/beatmaps/song8.json",
       echoDelaySec: 0.333,
@@ -104,10 +104,10 @@ export const CONFIG = Object.freeze({
   CAMERA_HEIGHT: 720,
 
   // ---------- Tracking (Anggota 1) ----------
-  /** Ambang "tekan" d_norm 3D (distal pad ke ibu jari) per jari [telunjuk, tengah, manis, kelingking]. */
-  PINCH_PRESS: [0.28, 0.3, 0.32, 0.34],
+  /** Ambang "tekan" d_norm pad-to-pad per jari [telunjuk, tengah, manis, kelingking]. */
+  PINCH_PRESS: [0.31, 0.35, 0.36, 0.37],
   /** Ambang "lepas" maksimum = PINCH_PRESS + gap (hysteresis adaptif). */
-  PINCH_RELEASE_GAP: 0.08,
+  PINCH_RELEASE_GAP: 0.07,
   /** Lama telapak terbuka harus ditahan (detik) agar gestur "palm" terpicu (cepat agar tidak memutus streak). */
   PALM_HOLD_SEC: 0.2,
 

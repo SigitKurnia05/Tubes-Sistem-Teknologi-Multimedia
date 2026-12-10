@@ -346,7 +346,7 @@ function run({ audio, tracker, notes, initialSong }) {
 
     // 1) Tracking: hanya jika ada frame kamera baru dan tidak mencekik loop 60 FPS.
     let frameT0 = null;
-    const minDetectInterval = detectMsAvg < 7 ? 0 : Math.min(34, Math.max(16, detectMsAvg * 2.2));
+    const minDetectInterval = detectMsAvg < 13 ? 0 : Math.min(28, detectMsAvg * 1.6);
     if (now - lastDetectAt >= minDetectInterval && frameClock.hasNewFrame()) {
       frameT0 = Math.min(frameClock.lastCaptureTime ?? now, now);
       lastDetectAt = now;
