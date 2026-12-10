@@ -14,7 +14,7 @@ Filter interaktif berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) ya
   - Jalur 3: Ibu jari + **Jari Manis**
   - Jalur 4: Ibu jari + **Kelingking**
 - **Tuts Bergaya Piano Tiles & Hold Note**: Mendukung ketukan pendek (*tap*) maupun ketukan panjang (*hold*) yang mengikuti irama lagu.
-- **Pilih Lagu (Multi-Lagu)**: Pemain dapat memilih lagu langsung di layar intro maupun berpindah lagu kapan saja lewat *dropdown* di *toolbar* tanpa memuat ulang halaman (*River Flows in You* 79,5 BPM, *Hindia — Everything U Are* 105 BPM, *Safe and Sound* 118 BPM, *Shut Up and Dance* 128 BPM, *Yamko Rambe Yamko* 124 BPM, *inshallah* 126 BPM, dan *what does the fox say* 128 BPM), lengkap dengan jeda *echo* Fever yang otomatis menyesuaikan BPM lagu aktif.
+- **Pilih Lagu (Multi-Lagu)**: Pemain dapat memilih lagu langsung di layar intro maupun berpindah lagu kapan saja lewat *dropdown* di *toolbar* tanpa memuat ulang halaman (*River Flows in You* 79,5 BPM, *Hindia — Everything U Are* 105 BPM, *Safe and Sound* 118 BPM, *Shut Up and Dance* 128 BPM, *Yamko Rambe Yamko* 124 BPM, *inshallah* 126 BPM, *what does the fox say* 128 BPM, dan *Laskar Pelangi* 90 BPM), lengkap dengan jeda *echo* Fever yang otomatis menyesuaikan BPM lagu aktif.
 - **Gestur Telapak Terbuka (✋)**: Tahan telapak tangan terbuka singkat (`0,2` detik) untuk memulai lagu, mengaktifkan **Fever Mode** saat *gauge* penuh (dilengkapi **perisai *Fever Shockwave* `0,75` detik** yang otomatis menyapu tuts menjadi `PERFECT` agar *streak* & maskot tidak terputus saat membuka tangan), atau main lagi di layar hasil.
 - **Mulai Ulang & Menu**: tombol **↻ Mulai Ulang** (`Enter`) mengulang lagu dari awal kapan saja, **⌂ Menu** (`Esc`) kembali ke layar awal.
 - **Rekam Video Bersuara**: Hasil kanvas (kamera + filter + HUD) digabung langsung dengan keluaran audio Web Audio API menjadi file `.webm` / `.mp4` di perangkat pengguna.
@@ -58,7 +58,7 @@ PinchDetector: d_norm = |tip_i - tip_4| / |lm9 - lm0|    PalmGestureDetector
           │ event pinch & status hold                             │ trigger start / Fever
           ▼                                                       ▼
 AudioContext.currentTime ─► songTime ─► TileEngine (hit-window, hold note, skor, Fever)
-BGM (7 lagu .wav) ─► AnalyserNode ─► BeatAnalyzer (FFT 130-400 Hz + RMS + EMA) ──┐
+BGM (8 lagu .wav/.mp3) ─► AnalyserNode ─► BeatAnalyzer (FFT 130-400 Hz + RMS + EMA) ──┐
           │                                                                    │
           ▼                                                                    ▼
   EffectSystem + OverlayRenderer (Canvas 8 layer bergaya Piano Tiles) ◄────────┘
@@ -127,8 +127,8 @@ pinch-the-beat/
 │   └── utils/                   # perfMonitor.js (FPS rata-rata/p5 & latensi rata-rata/p95)
 ├── assets/
 │   ├── audio/                   # River In You.wav, Hindia.wav, Safe and Sound.wav, Shut Up and Dance.wav,
-│   │                            # Yamko Rambe Yamko.wav, Inshallah.wav, What Does the Fox Say.wav
-│   ├── beatmaps/                # song1.json s.d. song7.json
+│   │                            # Yamko Rambe Yamko.wav, Inshallah.wav, What Does the Fox Say.wav, Laskar Pelangi.mp3
+│   ├── beatmaps/                # song1.json s.d. song8.json
 │   └── images/                  # mascot.png (depan) & mascot_back.png (belakang heroik)
 └── tools/                       # tap-to-record.html & tapToRecord.js
 ```
@@ -154,5 +154,6 @@ Semua pemrosesan kamera berjalan sepenuhnya secara lokal di browser pengguna. Ti
 - **BGM 5 — *"Yamko Rambe Yamko" (EDM Remix)***: Lagu daerah Papua (tradisional) versi aransemen EDM Remix modern. Seluruh hak cipta rekaman dan aransemen dimiliki oleh pemegang haknya (**All Rights Reserved**). File audio (`Yamko Rambe Yamko.wav`, potongan 85 detik) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
 - **BGM 6 — *"inshallah"***: Karya **bbno$** (Zero Day Records, 2026). Seluruh hak cipta dimiliki oleh pemegang haknya (**All Rights Reserved**). File audio (`Inshallah.wav`, potongan 76 detik dari awal lagu dengan keheningan 120 ms di awal) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
 - **BGM 7 — *"The Fox (What Does the Fox Say?)"***: Karya **Ylvis** (WM Norway, 2013). Seluruh hak cipta dimiliki oleh pemegang haknya (**All Rights Reserved**). File audio (`What Does the Fox Say.wav`, potongan 75 detik dengan keheningan 120 ms di awal) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
+- **BGM 8 — *"Laskar Pelangi"***: Karya **Nidji** (Musica Studio's, 2008). Seluruh hak cipta dimiliki oleh pemegang haknya (**All Rights Reserved**). File audio (`Laskar Pelangi.mp3`, versi penuh 225 detik) digunakan secara **non-komersial** semata-mata untuk keperluan edukasi dan tugas besar mata kuliah Sistem Teknologi Multimedia (IF25-40305), Institut Teknologi Sumatera (ITERA).
 - **MediaPipe Hand Landmarker**: Dikembangkan oleh Google, dilisensikan di bawah **Apache License 2.0**, dimuat melalui CDN jsDelivr dan Google Storage.
 - **Audio Cadangan**: Disintesis secara lokal menggunakan Web Audio API (`js/audio/synth.js`) apabila file audio tidak tersedia.

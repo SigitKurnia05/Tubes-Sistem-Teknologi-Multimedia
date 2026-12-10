@@ -14,8 +14,9 @@ export class AudioEngine {
   /**
    * @param {{echoDelaySec:number}} opts Jeda echo Fever (detik), sebaiknya kelipatan ketukan lagu.
    */
-  constructor({ echoDelaySec }) {
+  constructor({ echoDelaySec, gain = 1 }) {
     this.echoDelaySec = echoDelaySec;
+    this.bgmGainScale = Number.isFinite(gain) && gain > 0 ? gain : 1;
     /** @type {AudioContext | null} */
     this.ctx = null;
     /** @type {AudioBuffer | null} */
@@ -42,7 +43,7 @@ export class AudioEngine {
     this.master.connect(this.recordDest);
 
     this.bgmGain = ctx.createGain();
-    this.bgmGain.gain.value = 0.8;
+    this.bgmGain.gain.value = 0.8 * this.bgmGainScale;
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 2048;
     this.analyser.smoothingTimeConstant = 0.5;
@@ -161,6 +162,17 @@ export class AudioEngine {
     this.echoDelaySec = delaySec;
     if (this.delay && this.ctx) {
       this.delay.delayTime.setValueAtTime(delaySec, this.ctx.currentTime);
+    }
+  }
+
+  /**
+   * Sesuaikan penguatan volume BGM (pengali dari level dasar 0.8) agar loudness antar lagu setara.
+   * @param {number} [scale=1]
+   */
+  setBgmGain(scale = 1) {
+    this.bgmGainScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    if (this.bgmGain && this.ctx) {
+      this.bgmGain.gain.setValueAtTime(0.8 * this.bgmGainScale, this.ctx.currentTime);
     }
   }
 }

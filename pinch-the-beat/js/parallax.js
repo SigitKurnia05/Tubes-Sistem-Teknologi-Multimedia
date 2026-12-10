@@ -26,7 +26,10 @@ function initLandingSongs() {
         <div class="landing-song-title">♪ ${song.title}</div>
         <div class="landing-song-sub">${song.subtitle}</div>
       </div>
-      <span class="landing-song-play">▶ Mainkan</span>
+      <span class="landing-song-play">
+        <svg class="btn-ico" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+        <span>Mainkan</span>
+      </span>
     `;
     container.appendChild(link);
   }

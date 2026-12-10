@@ -109,7 +109,10 @@ function setStatus(msg) {
  */
 async function boot() {
   el.startBtn.disabled = true;
-  const audio = new AudioEngine({ echoDelaySec: selectedSong.echoDelaySec ?? cfg.FEVER_ECHO_DELAY });
+  const audio = new AudioEngine({
+    echoDelaySec: selectedSong.echoDelaySec ?? cfg.FEVER_ECHO_DELAY,
+    gain: selectedSong.gain ?? 1,
+  });
   audio.createContext(); // harus sinkron di dalam handler klik
 
   try {
@@ -213,6 +216,7 @@ function run({ audio, tracker, notes, initialSong }) {
       const nextNotes = await loadBeatmap(nextSong.beatmapUrl);
       await audio.loadAssets({ bgmUrl: nextSong.bgmUrl, notes: nextNotes });
       audio.setEchoDelay(nextSong.echoDelaySec ?? cfg.FEVER_ECHO_DELAY);
+      audio.setBgmGain(nextSong.gain ?? 1);
       engine.setNotes(nextNotes);
       currentSong = nextSong;
       selectedSong = nextSong;

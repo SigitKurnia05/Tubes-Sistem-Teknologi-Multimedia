@@ -87,6 +87,16 @@ export const CONFIG = Object.freeze({
       beatmapUrl: "assets/beatmaps/song7.json",
       echoDelaySec: 0.234,
     },
+    {
+      id: "laskar-pelangi",
+      title: "Laskar Pelangi",
+      subtitle: "Nidji · 90 BPM · 225 dtk",
+      bpm: 90,
+      bgmUrl: "assets/audio/Laskar Pelangi.mp3",
+      beatmapUrl: "assets/beatmaps/song8.json",
+      echoDelaySec: 0.333,
+      gain: 1.75,
+    },
   ],
 
   // ---------- Kamera ----------

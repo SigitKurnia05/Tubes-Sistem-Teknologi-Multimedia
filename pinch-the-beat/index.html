@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pinch the Beat — Touchless 4-Lane Rhythm Filter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff6b35'/%3E%3Cstop offset='0.5' stop-color='%23ff4d6d'/%3E%3Cstop offset='1' stop-color='%239775fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0b18'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M26 42V21l20-4v21' fill='none' stroke='url(%23g)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='43' r='6' fill='%23ffd43b'/%3E%3Ccircle cx='41' cy='39' r='6' fill='%23b197fc'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
@@ -12,15 +13,20 @@
 <body>
   <!-- Navigasi melayang -->
   <header id="topNav" class="top-nav">
-    <a href="#hero" class="brand" aria-label="Pinch the Beat beranda">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <span>Pinch the Beat</span>
-    </a>
-    <nav class="nav-links" aria-label="Navigasi utama">
-      <a href="#howto">Cara Bermain</a>
-      <a href="#songs">Daftar Lagu</a>
-      <a href="play.html" class="nav-cta">▶ Main Sekarang</a>
-    </nav>
+    <div class="top-nav-inner">
+      <a href="#hero" class="brand" aria-label="Pinch the Beat beranda">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Pinch the Beat</span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#howto">Cara Bermain</a>
+        <a href="#songs">Daftar Lagu</a>
+        <a href="play.html" class="nav-cta">
+          <svg class="btn-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+          <span>Main Sekarang</span>
+        </a>
+      </nav>
+    </div>
   </header>
 
   <!-- SECTION 1: HERO PARALLAX + ASET MELODY PNG -->
@@ -34,22 +40,19 @@
     <div class="hero-vignette" aria-hidden="true"></div>
     <div class="hero-ambient-glow" aria-hidden="true"></div>
 
-    <!-- Lapisan parallax melodi (PNG transparan dengan kecepatan gerak berbeda) -->
+    <!-- Lapisan parallax melodi simetris di kiri & kanan poros tengah -->
     <div class="parallax-stage" aria-hidden="true">
-      <div class="melody-layer melody-wave-hero" data-parallax data-speed-y="-0.26" data-speed-x="0.16" data-mouse="26" data-rot="-6" data-rot-speed="-0.012">
+      <div class="melody-layer melody-wave-hero" data-parallax data-speed-y="-0.22" data-speed-x="0.11" data-mouse="22" data-rot="-5" data-rot-speed="-0.01">
         <img src="assets/images/melody-wave.png" alt="" class="idle-float-slow" />
       </div>
-      <div class="melody-layer melody-clef-right" data-parallax data-speed-y="-0.44" data-speed-x="-0.09" data-mouse="-34" data-rot="10" data-rot-speed="0.022">
+      <div class="melody-layer melody-clef-right" data-parallax data-speed-y="-0.3" data-speed-x="-0.11" data-mouse="-24" data-rot="8" data-rot-speed="0.014">
         <img src="assets/images/melody-clef.png" alt="" class="idle-float-med" />
-      </div>
-      <div class="melody-layer melody-clef-left" data-parallax data-speed-y="-0.18" data-speed-x="0.07" data-mouse="16" data-rot="-16" data-rot-speed="-0.015">
-        <img src="assets/images/melody-clef.png" alt="" class="idle-float-rev" />
       </div>
     </div>
 
     <div class="hero-fade-bottom" aria-hidden="true"></div>
 
-    <!-- Konten teks utama hero -->
+    <!-- Konten teks utama hero (terpusat presisi secara horizontal & vertikal) -->
     <div id="heroContent" class="hero-content">
       <span class="hero-eyebrow">
         <span class="eyebrow-pulse" aria-hidden="true"></span>
@@ -60,8 +63,14 @@
         Mainkan tuts musik tanpa menyentuh layar. Cukup jepit jarimu di depan kamera dan biarkan setiap irama menyala secara <em>real-time</em>.
       </p>
       <div class="hero-actions">
-        <a href="play.html" class="btn-primary">▶ Mulai Bermain</a>
-        <a href="#howto" class="btn-ghost">↓ Pelajari 5 Jari</a>
+        <a href="play.html" class="btn-primary">
+          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+          <span>Mulai Bermain</span>
+        </a>
+        <a href="#howto" class="btn-ghost">
+          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
+          <span>Pelajari 5 Jari</span>
+        </a>
       </div>
     </div>
 
@@ -215,7 +224,10 @@
       <div id="landingSongs" class="landing-songs" data-reveal></div>
 
       <div class="songs-cta" data-reveal>
-        <a href="play.html" class="btn-primary">▶ Buka Filter &amp; Mulai Main</a>
+        <a href="play.html" class="btn-primary">
+          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+          <span>Buka Filter &amp; Mulai Main</span>
+        </a>
       </div>
     </div>
   </section>
