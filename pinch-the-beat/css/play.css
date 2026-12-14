@@ -573,6 +573,22 @@ button.song-card.active .eq-bars {
   opacity: 0.76;
 }
 
+.song-card-best {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #ffd43b;
+  background: rgba(255, 212, 59, 0.14);
+  border: 1px solid rgba(255, 212, 59, 0.32);
+}
+
+.song-card-best[hidden] {
+  display: none;
+}
+
 .status {
   min-height: 1.15em;
   margin: 6px 0 2px;
@@ -625,7 +641,26 @@ button.secondary:hover:not(:disabled) {
 }
 
 button[hidden],
-select[hidden] { display: none; }
+select[hidden],
+.vol-control[hidden] { display: none; }
+
+.vol-control {
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.85rem;
+}
+
+.vol-control input[type="range"] {
+  width: 84px;
+  accent-color: #ff4d6d;
+  cursor: pointer;
+}
 
 .song-select {
   height: 38px;

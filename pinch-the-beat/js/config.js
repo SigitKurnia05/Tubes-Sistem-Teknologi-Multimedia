@@ -32,6 +32,7 @@ export const CONFIG = Object.freeze({
       bgmUrl: "assets/audio/River In You.wav",
       beatmapUrl: "assets/beatmaps/song1.json",
       echoDelaySec: 0.377,
+      gain: 2.5,
     },
     {
       id: "hindia",
@@ -116,6 +117,8 @@ export const CONFIG = Object.freeze({
   FEVER_MULTIPLIER: 2,
   /** Lama perisai gelombang kejut (detik) setelah Fever aktif yang otomatis menyapu tuts menjadi PERFECT agar streak aman. */
   FEVER_SHIELD_SEC: 0.75,
+  /** Toleransi jeda lepas singkat (detik) saat menahan hold note agar jitter 1–2 frame kamera tidak memutus hold. */
+  HOLD_RELEASE_GRACE_SEC: 0.09,
   /** Jumlah combo berturut-turut tanpa miss untuk membuka efek spesial Maskot + warna semangat (Hype). */
   MASCOT_COMBO_THRESHOLD: 10,
 

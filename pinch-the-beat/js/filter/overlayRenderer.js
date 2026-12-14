@@ -31,6 +31,11 @@ import { MascotAnimator } from "./mascot.js";
  * @property {boolean} usingFallbackBgm
  * @property {{title:string, subtitle?:string, bpm?:number, bgmUrl?:string}} [song]
  * @property {boolean} [loadingSong]
+ * @property {number} [zoom]
+ * @property {number} [songDuration]
+ * @property {{score:number, accuracy:number, grade:string} | null} [bestScore]
+ * @property {boolean} [isNewBest]
+ * @property {{dtMs:number, atMs:number} | null} [lastTiming]
  */
 
 export class OverlayRenderer {
@@ -154,6 +159,12 @@ export class OverlayRenderer {
     }
 
     ctx.save();
+    // Denyut kamera mengikuti energi musik (Stage.cameraZoom).
+    if (f.zoom && f.zoom > 1.0005) {
+      ctx.translate(this.W / 2, this.H / 2);
+      ctx.scale(f.zoom, f.zoom);
+      ctx.translate(-this.W / 2, -this.H / 2);
+    }
     // Guncangan layar saat miss.
     if (this.effects.shake > 0) {
       const s = this.effects.shake * 12;
@@ -283,7 +294,7 @@ export class OverlayRenderer {
     });
   }
 
-  /** Layer 4: tuts jatuh bergaya Piano Tiles (mendukung tuts pendek maupun tahan panjang). */
+  /** Layer 4: tuts jatuh bergaya Piano Tiles (mendukung tuts pendek, progres hold, & identitas warna jari). */
   drawTiles(f, t, hype = false) {
     if (f.engine.state === STATE.START || f.engine.state === STATE.RESULT) return;
     const { ctx } = this;
@@ -296,7 +307,8 @@ export class OverlayRenderer {
       const { x, w } = this.laneRect(n.lane);
       const tx = x + 2;
       const tw = w - 4;
-      const color = this.laneColor(n.lane, f.fever, t, hype);
+      const baseColor = this.cfg.LANE_COLORS[n.lane];
+      const accentColor = this.laneColor(n.lane, f.fever, t, hype);
       const isHold = n.duration > 0;
       const holding = n.status === "HOLDING";
 
@@ -311,50 +323,121 @@ export class OverlayRenderer {
       }
 
       ctx.save();
-      // Badan tuts tanpa createLinearGradient/clip/shadowBlur per tuts agar konstan 60 FPS.
-      ctx.fillStyle = holding ? "#1c7ed6" : colorful ? color : "#070b14";
+      // Pertahankan kontras gelap pada tuts agar warna jari tetap mudah dibaca saat Fever/Hype (60 FPS, tanpa gradient/shadowBlur).
+      ctx.fillStyle = holding ? "#0c192c" : "#070b14";
       roundRect(ctx, tx, ty, tw, h, 4);
       ctx.fill();
 
-      // Kilau atas bergaya Piano Tiles & garis aksen warna jalur di tepi bawah.
-      const glossH = Math.min(tileH, h) * 0.24;
-      ctx.fillStyle = holding || colorful ? "rgba(255, 255, 255, 0.3)" : "rgba(22, 78, 148, 0.52)";
+      // Progres tahan (n.holdProgress): isi energi menyala naik dari kepala tuts ke ekor saat ditahan.
+      let prog = 0;
+      let fillH = 0;
+      if (holding && isHold) {
+        prog = Math.max(0.06, Math.min(1, n.holdProgress));
+        fillH = Math.max(8, h * prog);
+        ctx.save();
+        ctx.globalAlpha = 0.58;
+        ctx.fillStyle = baseColor;
+        ctx.fillRect(tx + 2, ty + h - fillH, tw - 4, fillH);
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(tx + 2, ty + h - fillH, tw - 4, 4);
+        ctx.restore();
+      }
+
+      // Kilau atas bergaya Piano Tiles.
+      const glossH = Math.min(tileH, h) * 0.22;
+      ctx.fillStyle = holding ? "rgba(255, 255, 255, 0.24)" : "rgba(22, 78, 148, 0.45)";
       roundRect(ctx, tx + 2, ty + 2, tw - 4, glossH, 3);
       ctx.fill();
 
-      ctx.fillStyle = color;
-      ctx.fillRect(tx + 1, ty + h - 4, tw - 2, 4);
+      // Identitas warna jari permanen pada tepi atas & bawah (+ garis samping saat Fever/Hype).
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(tx + 1, ty + 1, tw - 2, 5);
+      ctx.fillRect(tx + 1, ty + h - 5, tw - 2, 5);
+      if (colorful) {
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(tx + 1, ty + 6, 3, Math.max(0, h - 11));
+        ctx.fillRect(tx + tw - 4, ty + 6, 3, Math.max(0, h - 11));
+        ctx.restore();
+      }
 
-      // Garis tepi tuts yang tegas.
-      ctx.strokeStyle = holding || colorful ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.24)";
-      ctx.lineWidth = holding ? 2.5 : 1.5;
+      // Garis tepi tuts: putih saat ditahan, pelangi saat Fever/Hype.
+      ctx.strokeStyle = holding ? "#ffffff" : colorful ? accentColor : "rgba(255, 255, 255, 0.28)";
+      ctx.lineWidth = holding ? 2.5 : colorful ? 2 : 1.5;
       roundRect(ctx, tx, ty, tw, h, 4);
       ctx.stroke();
 
-      // Motif lingkaran & garis vertikal di dalam tuts (2-pass halo tanpa shadowBlur).
+      // Motif lingkaran kepala, panah tahan, & titik akhir ekor hold (2-pass halo tanpa shadowBlur).
       const cx = tx + tw / 2;
       const headCy = ty + h - Math.min(tileH * 0.32, h * 0.32);
-      const r = Math.max(7, Math.min(tw, tileH) * 0.09);
-      const ringColor = holding || colorful ? "#ffffff" : "#4dabf7";
-      ctx.strokeStyle = ringColor;
-      ctx.globalAlpha = holding ? 0.9 : 0.45;
-      ctx.lineWidth = isHold ? 3 : 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cx, ty + 8);
-      ctx.lineTo(cx, headCy - r);
-      ctx.stroke();
+      const baseR = Math.max(7, Math.min(tw, tileH) * 0.09);
+      const r = holding ? baseR * (1 + 0.22 * Math.sin(t * 22)) : baseR;
+      const ringColor = holding ? "#ffffff" : baseColor;
+      const tailCapY = ty + 12;
+      const spineTop = isHold ? tailCapY + 5 : ty + 8;
+      const spineBottom = headCy - r;
 
-      ctx.globalAlpha = 0.22;
+      if (spineBottom > spineTop) {
+        ctx.strokeStyle = holding ? baseColor : colorful ? accentColor : baseColor;
+        ctx.globalAlpha = holding ? 0.85 : 0.58;
+        ctx.lineWidth = isHold ? 4 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, spineTop);
+        ctx.lineTo(cx, spineBottom);
+        ctx.stroke();
+
+        if (holding && isHold) {
+          const litTop = Math.max(spineTop, ty + h - fillH);
+          if (spineBottom > litTop) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.globalAlpha = 0.95;
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, litTop);
+            ctx.lineTo(cx, spineBottom);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Titik penutup ekor di ujung atas hold note agar langsung terbaca bedanya dengan tuts tap biasa.
+      if (isHold && tailCapY < headCy - r - 6) {
+        ctx.globalAlpha = holding ? 0.98 : 0.9;
+        ctx.fillStyle = holding ? "#ffffff" : baseColor;
+        ctx.beginPath();
+        ctx.arc(cx, tailCapY, holding ? 6 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = ringColor;
+      ctx.globalAlpha = 0.24;
       ctx.lineWidth = holding ? 8 : 6;
       ctx.beginPath();
       ctx.arc(cx, headCy, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.globalAlpha = 0.95;
+      ctx.globalAlpha = 0.96;
       ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.arc(cx, headCy, r, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Ikon panah ke atas (▲) di dalam lingkaran kepala hold note sebagai petunjuk visual "tahan".
+      if (isHold) {
+        const chev = r * 0.48;
+        ctx.globalAlpha = holding ? 1 : 0.9;
+        ctx.fillStyle = holding ? "#ffffff" : baseColor;
+        ctx.beginPath();
+        ctx.moveTo(cx, headCy - chev);
+        ctx.lineTo(cx + chev, headCy + chev * 0.75);
+        ctx.lineTo(cx - chev, headCy + chev * 0.75);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -379,6 +462,12 @@ export class OverlayRenderer {
       ctx.stroke();
       ctx.restore();
     }
+    const holdingLanes = [false, false, false, false];
+    if (f.engine.state === STATE.PLAYING || f.engine.state === STATE.PAUSED) {
+      for (const n of f.engine.visibleNotes(f.songTime)) {
+        if (n.status === "HOLDING") holdingLanes[n.lane] = true;
+      }
+    }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.font = "600 18px system-ui, sans-serif";
@@ -386,15 +475,17 @@ export class OverlayRenderer {
       const { x, w } = this.laneRect(i);
       const tx = x + 2;
       const tw = w - 4;
+      const baseColor = this.cfg.LANE_COLORS[i];
       const color = this.laneColor(i, f.fever, t, hype);
       const pressed = f.pinch.pressed[i];
+      const isHoldingLane = holdingLanes[i];
 
-      if (pressed) {
-        ctx.fillStyle = color;
-        ctx.globalAlpha = 0.88;
+      if (pressed || isHoldingLane) {
+        ctx.fillStyle = isHoldingLane ? baseColor : color;
+        ctx.globalAlpha = isHoldingLane ? 0.94 : 0.88;
         roundRect(ctx, tx, topY, tw, boxH, 4);
         ctx.fill();
-        ctx.fillStyle = "rgba(116, 192, 252, 0.45)";
+        ctx.fillStyle = isHoldingLane ? "rgba(255, 255, 255, 0.34)" : "rgba(116, 192, 252, 0.45)";
         ctx.fillRect(tx + 2, topY + 2, tw - 4, boxH * 0.42);
       } else {
         ctx.fillStyle = "rgba(8, 14, 28, 0.55)";
@@ -403,14 +494,20 @@ export class OverlayRenderer {
         ctx.fill();
       }
 
-      // Aksen warna jalur di bawah tombol agar tetap jelas pemetaan jarinya.
-      ctx.globalAlpha = pressed ? 1 : 0.75;
-      ctx.fillStyle = color;
-      ctx.fillRect(tx, topY + boxH - 4, tw, 4);
+      // Aksen warna jari permanen di bawah tombol agar tetap jelas pemetaan jarinya saat Fever/Hype.
+      ctx.globalAlpha = pressed || isHoldingLane ? 1 : 0.85;
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(tx, topY + boxH - 5, tw, 5);
 
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = pressed ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
-      ctx.lineWidth = pressed ? 3 : 1.5;
+      if (isHoldingLane) {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
+        ctx.lineWidth = 7;
+        roundRect(ctx, tx - 1, topY - 1, tw + 2, boxH + 2, 5);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = pressed || isHoldingLane ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = pressed || isHoldingLane ? 3 : 1.5;
       roundRect(ctx, tx, topY, tw, boxH, 4);
       ctx.stroke();
 
@@ -474,11 +571,21 @@ export class OverlayRenderer {
     ctx.restore();
   }
 
-  /** Layer 8: HUD skor, combo, Fever gauge, FPS, latensi, REC. */
+  /** Layer 8: HUD progres lagu, skor, combo, timing, Fever gauge, warning tangan, FPS, latensi, REC. */
   drawHud(f, hype = false) {
     const { ctx, W } = this;
     const e = f.engine;
+    const showProgress = (e.state === STATE.PLAYING || e.state === STATE.PAUSED) && f.songDuration > 0;
     ctx.save();
+
+    if (showProgress) {
+      const frac = Math.max(0, Math.min(1, f.songTime / f.songDuration));
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(0, 0, W, 5);
+      ctx.fillStyle = f.fever ? "#ffd43b" : "#74c0fc";
+      ctx.fillRect(0, 0, W * frac, 5);
+    }
+
     ctx.fillStyle = "#fff";
     ctx.font = "bold 34px system-ui, sans-serif";
     ctx.textBaseline = "top";
@@ -501,6 +608,46 @@ export class OverlayRenderer {
     const label = f.fever ? "FEVER ×2!" : e.feverReady ? "FEVER SIAP — buka telapak tangan ✋" : "Fever";
     ctx.fillText(label, gx, gy + 20);
 
+    // Indikator Early / Late singkat untuk membantu kalibrasi INPUT_OFFSET.
+    if (f.lastTiming && e.state === STATE.PLAYING && performance.now() - f.lastTiming.atMs < 900) {
+      const ms = f.lastTiming.dtMs;
+      const absMs = Math.abs(ms);
+      if (absMs > 25 || f.debug) {
+        const text =
+          absMs <= 25
+            ? `ON BEAT (${ms >= 0 ? "+" : ""}${ms}ms)`
+            : ms < 0
+              ? `EARLY -${absMs}ms`
+              : `LATE +${ms}ms`;
+        const col = absMs <= 25 ? "#8ce99a" : ms < 0 ? "#74c0fc" : "#ffa94d";
+        ctx.font = "700 13px ui-monospace, monospace";
+        const tw = ctx.measureText(text).width + 18;
+        ctx.fillStyle = "rgba(8, 12, 26, 0.76)";
+        roundRect(ctx, 24, 142, tw, 24, 12);
+        ctx.fill();
+        ctx.fillStyle = col;
+        ctx.fillText(text, 33, 147);
+      }
+    }
+
+    // Peringatan bila tangan tidak terlihat di frame kamera.
+    if (!f.landmarks && (e.state === STATE.START || e.state === STATE.COUNTDOWN || e.state === STATE.PLAYING)) {
+      const warnText = "⚠ Tangan tidak terdeteksi — arahkan telapak ke kamera";
+      ctx.font = "600 15px system-ui, sans-serif";
+      const pw = Math.min(W - 40, ctx.measureText(warnText).width + 32);
+      const px = (W - pw) / 2;
+      ctx.fillStyle = "rgba(40, 26, 4, 0.82)";
+      roundRect(ctx, px, 18, pw, 34, 17);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 212, 59, 0.68)";
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, px, 18, pw, 34, 17);
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffd43b";
+      ctx.fillText(warnText, W / 2, 26);
+    }
+
     // Performa (kanan atas) — wajib tampil sesuai ketentuan tugas.
     ctx.textAlign = "right";
     ctx.font = "600 18px ui-monospace, monospace";
@@ -509,14 +656,23 @@ export class OverlayRenderer {
     ctx.fillText(`FPS ${f.perf.fps.toFixed(0)}`, W - 24, 20);
     ctx.fillStyle = "#fff";
     ctx.fillText(`Latensi ${f.perf.latencyMs.toFixed(0)} ms`, W - 24, 44);
+
+    let nextRightY = 68;
+    if (showProgress) {
+      ctx.font = "600 15px ui-monospace, monospace";
+      ctx.fillStyle = "#a5d8ff";
+      ctx.fillText(`${formatSec(Math.max(0, f.songTime))} / ${formatSec(f.songDuration)}`, W - 24, nextRightY);
+      nextRightY += 22;
+    }
     if (f.recording) {
+      ctx.font = "600 18px ui-monospace, monospace";
       ctx.fillStyle = Math.floor(performance.now() / 500) % 2 ? "#ff6b6b" : "#c92a2a";
-      ctx.fillText("● REC", W - 24, 68);
+      ctx.fillText("● REC", W - 24, nextRightY);
     }
     ctx.restore();
   }
 
-  /** Layar START / COUNTDOWN / RESULT. */
+  /** Layar START / COUNTDOWN / PAUSED / RESULT. */
   drawStateScreen(f) {
     const { ctx, W, H } = this;
     const e = f.engine;
@@ -525,59 +681,98 @@ export class OverlayRenderer {
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#fff";
     if (e.state === STATE.START) {
-      ctx.fillStyle = "rgba(0,0,0,0.48)";
-      ctx.fillRect(0, H * 0.2, W, H * 0.45);
+      ctx.fillStyle = "rgba(0,0,0,0.5)";
+      ctx.fillRect(0, H * 0.18, W, H * 0.5);
       ctx.fillStyle = "#fff";
-      ctx.font = "800 64px system-ui, sans-serif";
-      ctx.fillText("Pinch the Beat", W / 2, H * 0.3);
+      ctx.font = "800 62px system-ui, sans-serif";
+      ctx.fillText("Pinch the Beat", W / 2, H * 0.27);
       if (f.song) {
         ctx.font = "700 24px system-ui, sans-serif";
         ctx.fillStyle = "#ffd43b";
         const sub = f.song.subtitle ? `  ·  ${f.song.subtitle}` : "";
-        ctx.fillText(`♪ ${f.song.title}${sub}`, W / 2, H * 0.38);
+        ctx.fillText(`♪ ${f.song.title}${sub}`, W / 2, H * 0.35);
+      }
+      if (f.bestScore?.score > 0) {
+        ctx.font = "600 18px system-ui, sans-serif";
+        ctx.fillStyle = "#8ce99a";
+        ctx.fillText(`Rekor Terbaik: ${f.bestScore.score} (Grade ${f.bestScore.grade})`, W / 2, H * 0.405);
       }
       ctx.fillStyle = "#fff";
       ctx.font = "500 22px system-ui, sans-serif";
-      ctx.fillText("Jepit ibu jari dengan telunjuk / tengah / manis / kelingking untuk menekan jalur 1–4", W / 2, H * 0.46);
+      ctx.fillText("Jepit ibu jari dengan telunjuk / tengah / manis / kelingking untuk menekan jalur 1–4", W / 2, H * 0.48);
       ctx.fillText(
         f.loadingSong
           ? "Memuat audio & beatmap lagu…"
-          : "Tahan telapak terbuka ✋ untuk mulai  (atau tekan Spasi)",
+          : "Tahan telapak terbuka ✋, tekan Spasi, atau klik Mulai",
         W / 2,
-        H * 0.53,
+        H * 0.555,
       );
       if (f.usingFallbackBgm && !f.loadingSong) {
         const bgmUrl = f.song?.bgmUrl || this.cfg.BGM_URL;
         const bgmName = bgmUrl.split("/").pop() || "BGM";
         ctx.font = "400 16px system-ui, sans-serif";
         ctx.fillStyle = "#ffd43b";
-        ctx.fillText(`${bgmName} belum ada — memakai musik sintetis untuk uji coba`, W / 2, H * 0.6);
+        ctx.fillText(`${bgmName} belum ada — memakai musik sintetis untuk uji coba`, W / 2, H * 0.625);
       }
     } else if (e.state === STATE.COUNTDOWN) {
       ctx.font = "800 140px system-ui, sans-serif";
       ctx.fillText(String(Math.max(1, Math.ceil(-f.songTime))), W / 2, H * 0.4);
+    } else if (e.state === STATE.PAUSED) {
+      ctx.fillStyle = "rgba(5, 6, 16, 0.72)";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#fff";
+      ctx.font = "800 72px system-ui, sans-serif";
+      ctx.fillText("JEDA", W / 2, H * 0.37);
+      if (f.song) {
+        ctx.font = "700 24px system-ui, sans-serif";
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillText(`♪ ${f.song.title}`, W / 2, H * 0.47);
+      }
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.font = "500 22px system-ui, sans-serif";
+      ctx.fillText("Tekan P atau klik Lanjut untuk melanjutkan · Esc untuk Menu", W / 2, H * 0.56);
     } else if (e.state === STATE.RESULT) {
       const s = f.perf.summary();
-      ctx.fillStyle = "rgba(0,0,0,0.65)";
-      ctx.fillRect(W * 0.2, H * 0.11, W * 0.6, H * 0.68);
+      const grade = e.grade;
+      const gradeColors = { S: "#ffd43b", A: "#69db7c", B: "#74c0fc", C: "#ff8787" };
+      const gradeColor = gradeColors[grade] ?? "#fff";
+      ctx.fillStyle = "rgba(0,0,0,0.68)";
+      ctx.fillRect(W * 0.18, H * 0.1, W * 0.64, H * 0.72);
+
+      // Lencana Grade S / A / B / C di samping skor
+      ctx.fillStyle = gradeColor;
+      ctx.font = "900 72px system-ui, sans-serif";
+      ctx.fillText(grade, W * 0.3, H * 0.2);
+
       ctx.fillStyle = "#fff";
-      ctx.font = "800 50px system-ui, sans-serif";
-      ctx.fillText(`Skor ${e.score}`, W / 2, H * 0.2);
+      ctx.font = "800 48px system-ui, sans-serif";
+      ctx.fillText(`Skor ${e.score}`, W * 0.54, H * 0.19);
       if (f.song) {
         ctx.font = "600 20px system-ui, sans-serif";
         ctx.fillStyle = "#ffd43b";
-        ctx.fillText(`♪ ${f.song.title}`, W / 2, H * 0.265);
+        ctx.fillText(`♪ ${f.song.title}`, W * 0.54, H * 0.255);
       }
+
+      if (f.isNewBest) {
+        ctx.font = "700 18px system-ui, sans-serif";
+        ctx.fillStyle = "#ffd43b";
+        ctx.fillText("★ REKOR BARU! ★", W / 2, H * 0.315);
+      } else if (f.bestScore?.score > 0) {
+        ctx.font = "600 18px system-ui, sans-serif";
+        ctx.fillStyle = "#8ce99a";
+        ctx.fillText(`Rekor Terbaik: ${f.bestScore.score} (Grade ${f.bestScore.grade})`, W / 2, H * 0.315);
+      }
+
       ctx.fillStyle = "#fff";
-      ctx.font = "500 23px system-ui, sans-serif";
+      ctx.font = "500 22px system-ui, sans-serif";
       const lines = [
         `Akurasi ${e.accuracy.toFixed(1)}%   ·   Max combo ${e.maxCombo}`,
         `Perfect ${e.counts.PERFECT}   ·   Good ${e.counts.GOOD}   ·   Miss ${e.counts.MISS}`,
         `FPS rata-rata ${s.fpsAvg.toFixed(1)}   ·   FPS min (p5) ${s.fpsMin.toFixed(1)}`,
         `Latensi rata-rata ${s.latAvg.toFixed(0)} ms   ·   p95 ${s.latP95.toFixed(0)} ms   ·   pinch ${s.pinchLatAvg.toFixed(0)} ms`,
-        "Tahan telapak terbuka ✋ untuk main lagi",
+        "Tahan telapak terbuka ✋, tekan Spasi, atau klik Main Lagi",
       ];
-      lines.forEach((l, i) => ctx.fillText(l, W / 2, H * (0.35 + i * 0.08)));
+      lines.forEach((l, i) => ctx.fillText(l, W / 2, H * (0.39 + i * 0.078)));
     }
     ctx.restore();
   }
@@ -587,13 +782,17 @@ export class OverlayRenderer {
     const { ctx, H } = this;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.68)";
-    ctx.fillRect(16, H - 154, 470, 138);
+    ctx.fillRect(16, H - 154, 490, 138);
     ctx.font = "14px ui-monospace, monospace";
     ctx.textBaseline = "top";
     ctx.fillStyle = "#fff";
     const mode = f.pinch.mode ?? "2D";
+    const lastHitStr =
+      f.lastTiming && performance.now() - f.lastTiming.atMs < 2500
+        ? `  HIT ${f.lastTiming.dtMs >= 0 ? "+" : ""}${f.lastTiming.dtMs}ms`
+        : "";
     ctx.fillText(
-      `songTime ${f.songTime.toFixed(3)}s  OFFSET ${(f.inputOffset * 1000).toFixed(0)}ms  TRACK ${mode}`,
+      `songTime ${f.songTime.toFixed(3)}s  OFFSET ${(f.inputOffset * 1000).toFixed(0)}ms  TRACK ${mode}${lastHitStr}`,
       26,
       H - 144,
     );
@@ -631,4 +830,12 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, rr);
   ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
+}
+
+/** Format detik ke `M:SS`. */
+function formatSec(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2, "0")}`;
 }

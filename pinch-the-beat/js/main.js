@@ -26,18 +26,56 @@ import { PerfMonitor } from "./utils/perfMonitor.js";
 /** Salinan konfigurasi yang boleh diubah saat runtime (kalibrasi INPUT_OFFSET). */
 const cfg = { ...CONFIG };
 
+const LS_OFFSET_KEY = "ptb_input_offset";
+const LS_VOLUME_KEY = "ptb_volume";
+const LS_SCORES_KEY = "ptb_highscores";
+
+function readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* abaikan jika storage diblokir */
+  }
+}
+
+const savedOffset = readStorage(LS_OFFSET_KEY, null);
+if (Number.isFinite(savedOffset)) {
+  cfg.INPUT_OFFSET = Math.max(-0.3, Math.min(0.5, savedOffset));
+}
+let savedVolume = readStorage(LS_VOLUME_KEY, 1);
+savedVolume = Number.isFinite(savedVolume) ? Math.max(0, Math.min(1, savedVolume)) : 1;
+/** @type {Record<string, {score:number, accuracy:number, grade:string}>} */
+const highScores = readStorage(LS_SCORES_KEY, {}) || {};
+
 const el = {
   video: /** @type {HTMLVideoElement} */ (document.getElementById("cam")),
   canvas: /** @type {HTMLCanvasElement} */ (document.getElementById("stage")),
   startBtn: document.getElementById("startBtn"),
+  playActionBtn: document.getElementById("playActionBtn"),
+  pauseBtn: document.getElementById("pauseBtn"),
   recBtn: document.getElementById("recBtn"),
   restartBtn: document.getElementById("restartBtn"),
   menuBtn: document.getElementById("menuBtn"),
+  volWrap: document.getElementById("volWrap"),
+  volSlider: /** @type {HTMLInputElement | null} */ (document.getElementById("volSlider")),
   songCards: document.getElementById("songCards"),
   songSelect: /** @type {HTMLSelectElement} */ (document.getElementById("songSelect")),
   intro: document.getElementById("intro"),
   status: document.getElementById("status"),
 };
+
+if (el.volSlider) {
+  el.volSlider.value = String(Math.round(savedVolume * 100));
+}
 
 /** Lagu yang sedang dipilih (bisa diawali lewat `?song=<id>` dari landing page). */
 const initialSongId = new URLSearchParams(window.location.search).get("song");
@@ -53,7 +91,7 @@ function initSongSelector() {
     btn.className = "song-card";
     btn.dataset.songId = song.id;
     btn.setAttribute("role", "radio");
-    btn.innerHTML = `<span class="song-card-head"><span class="song-card-title">♪ ${song.title}</span><span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="song-card-sub">${song.subtitle}</span>`;
+    btn.innerHTML = `<span class="song-card-head"><span class="song-card-title">♪ ${song.title}</span><span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="song-card-sub">${song.subtitle}</span><span class="song-card-best" hidden></span>`;
     btn.addEventListener("click", () => {
       selectedSong = song;
       syncSongUi();
@@ -65,7 +103,23 @@ function initSongSelector() {
     opt.textContent = `♪ ${song.title}`;
     el.songSelect.appendChild(opt);
   }
+  refreshSongCardBadges();
   syncSongUi();
+}
+
+/** Perbarui badge rekor terbaik di kartu pilihan lagu. */
+function refreshSongCardBadges() {
+  for (const card of el.songCards.querySelectorAll(".song-card")) {
+    const badge = card.querySelector(".song-card-best");
+    if (!badge) continue;
+    const rec = highScores[card.dataset.songId];
+    if (rec?.score > 0) {
+      badge.textContent = `★ ${rec.score} (${rec.grade})`;
+      badge.hidden = false;
+    } else {
+      badge.hidden = true;
+    }
+  }
 }
 
 /** Sinkronkan tampilan pilihan lagu antara kartu intro dan dropdown toolbar. */
@@ -114,6 +168,7 @@ async function boot() {
     gain: selectedSong.gain ?? 1,
   });
   audio.createContext(); // harus sinkron di dalam handler klik
+  audio.setMasterVolume(savedVolume);
 
   try {
     setStatus("Meminta izin kamera…");
@@ -175,12 +230,23 @@ function run({ audio, tracker, notes, initialSong }) {
   let loadingSong = false;
   let detectMsAvg = 0;
   let lastDetectAt = -Infinity;
+  let holdSparkAcc = 0;
+  let prevState = engine.state;
+  let isNewBest = false;
+  /** @type {{dtMs:number, atMs:number} | null} */
+  let lastTiming = null;
 
-  /** Tampilkan tombol Mulai Ulang & Menu hanya ketika permainan sedang/sudah berjalan. */
+  /** Sinkronkan visibilitas dan label tombol toolbar sesuai state permainan. */
   const syncButtons = () => {
-    const inGame = engine.state !== STATE.START;
-    el.restartBtn.hidden = !inGame;
-    el.menuBtn.hidden = !inGame;
+    const st = engine.state;
+    const canPlay = st === STATE.START || st === STATE.RESULT;
+    const activePlay = st === STATE.PLAYING || st === STATE.COUNTDOWN || st === STATE.PAUSED;
+    el.playActionBtn.hidden = !canPlay || loadingSong;
+    el.playActionBtn.textContent = st === STATE.RESULT ? "↻ Main Lagi" : "▶ Mulai";
+    el.pauseBtn.hidden = !activePlay || loadingSong;
+    el.pauseBtn.textContent = st === STATE.PAUSED ? "▶ Lanjut" : "⏸ Jeda";
+    el.restartBtn.hidden = st === STATE.START;
+    el.menuBtn.hidden = st === STATE.START;
   };
 
   /** Mulai permainan dari awal: dipakai untuk "mulai", "mulai ulang", dan "main lagi". */
@@ -188,7 +254,13 @@ function run({ audio, tracker, notes, initialSong }) {
     if (loadingSong) return;
     engine.start();
     effects.clear();
+    stage.clear();
+    beatAnalyzer.reset();
     perf.resetSamples();
+    isNewBest = false;
+    lastTiming = null;
+    holdSparkAcc = 0;
+    echoOn = false;
     audio.startSong(cfg.COUNTDOWN_SEC); // sekaligus menghentikan lagu sebelumnya bila masih berjalan
     syncButtons();
   };
@@ -199,7 +271,35 @@ function run({ audio, tracker, notes, initialSong }) {
     engine.reset();
     engine.toStartScreen();
     effects.clear();
+    stage.clear();
+    beatAnalyzer.reset();
+    isNewBest = false;
+    lastTiming = null;
+    echoOn = false;
     syncButtons();
+  };
+
+  /** Jeda permainan & audio saat ini. */
+  const pauseGame = () => {
+    if (engine.pause()) {
+      audio.pauseSong();
+      echoOn = false;
+      syncButtons();
+    }
+  };
+
+  /** Lanjutkan permainan dari kondisi jeda. */
+  const resumeGame = () => {
+    if (engine.resume()) {
+      audio.resumeSong();
+      syncButtons();
+    }
+  };
+
+  /** Toggle jeda / lanjut saat permainan berlangsung. */
+  const togglePause = () => {
+    if (engine.state === STATE.PAUSED) resumeGame();
+    else if (engine.state === STATE.PLAYING || engine.state === STATE.COUNTDOWN) pauseGame();
   };
 
   /** Ganti lagu aktif tanpa memuat ulang halaman. */
@@ -211,6 +311,10 @@ function run({ audio, tracker, notes, initialSong }) {
     audio.stopSong();
     echoOn = false;
     effects.clear();
+    stage.clear();
+    beatAnalyzer.reset();
+    isNewBest = false;
+    lastTiming = null;
     engine.toStartScreen();
     syncButtons();
     try {
@@ -243,6 +347,7 @@ function run({ audio, tracker, notes, initialSong }) {
     } else if (engine.activateFever(songTime)) {
       effects.popup(canvas.width / 2, canvas.height * 0.4, "FEVER! SHIELD ON!", "#ffd43b");
       effects.beatRing();
+      stage.flashFever(1);
       for (let i = 0; i < 4; i++) effects.flash(i, "#ffffff", 1);
     }
   };
@@ -260,6 +365,7 @@ function run({ audio, tracker, notes, initialSong }) {
       effects.flash(lane, cfg.LANE_COLORS[lane], 0.5);
       return;
     }
+    lastTiming = { dtMs: Math.round((res.dt ?? 0) * 1000), atMs: performance.now() };
     const fever = engine.isFever(songTime);
     // EFEK GESTUR "Pinch Spark": ledakan di bantalan hit dan di ujung jari.
     const sparkColor = fever ? `hsl(${Math.random() * 360} 95% 65%)` : cfg.LANE_COLORS[lane];
@@ -281,7 +387,7 @@ function run({ audio, tracker, notes, initialSong }) {
   };
 
   /**
-   * Efek untuk event dari TileEngine (miss otomatis / hold selesai).
+   * Efek untuk event dari TileEngine (miss otomatis / hold selesai / lepas lebih awal).
    * @param {import("./filter/tileEngine.js").GameEvent} ev
    */
   const onEngineEvent = (ev) => {
@@ -294,6 +400,9 @@ function run({ audio, tracker, notes, initialSong }) {
       effects.burst(pad.x, pad.y, cfg.LANE_COLORS[ev.lane], 24);
       effects.flash(ev.lane, cfg.LANE_COLORS[ev.lane], 0.9);
       effects.popup(pad.x, pad.y - 80, `+${ev.bonus}`, "#ffd43b");
+    } else if (ev.type === "holdRelease") {
+      effects.flash(ev.lane, "#ffa94d", 0.55);
+      effects.popup(pad.x, pad.y - 80, "LEPAS!", "#ffa94d");
     } else if (ev.type === "shockwave") {
       effects.burst(pad.x, pad.y, "#ffd43b", 32);
       effects.flash(ev.lane, "#ffd43b", 0.95);
@@ -308,33 +417,86 @@ function run({ audio, tracker, notes, initialSong }) {
   };
 
   window.addEventListener("keydown", (e) => {
+    const tag = document.activeElement?.tagName;
+    const interactive = tag === "SELECT" || tag === "BUTTON" || tag === "INPUT" || tag === "TEXTAREA" || tag === "A";
     if (e.code === "Space") {
+      if (tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;
       e.preventDefault();
-      spacePressed = true;
-    } else if (e.key === "Enter") startGame();
-    else if (e.key === "Escape") backToMenu();
-    else if (e.key === "d" || e.key === "D") debug = !debug;
-    else if (e.key === "[") cfg.INPUT_OFFSET = Math.max(-0.3, cfg.INPUT_OFFSET - 0.01);
-    else if (e.key === "]") cfg.INPUT_OFFSET = Math.min(0.5, cfg.INPUT_OFFSET + 0.01);
-    else if (e.key === "r" || e.key === "R") el.recBtn.click();
+      if (engine.state !== STATE.PAUSED) spacePressed = true;
+    } else if (e.key === "Enter") {
+      if (interactive) return;
+      startGame();
+    } else if (e.key === "p" || e.key === "P") {
+      togglePause();
+    } else if (e.key === "Escape") {
+      backToMenu();
+    } else if (e.key === "d" || e.key === "D") {
+      debug = !debug;
+    } else if (e.key === "[") {
+      cfg.INPUT_OFFSET = Math.max(-0.3, cfg.INPUT_OFFSET - 0.01);
+      writeStorage(LS_OFFSET_KEY, +cfg.INPUT_OFFSET.toFixed(3));
+      effects.popup(canvas.width / 2, canvas.height * 0.28, `Offset ${(cfg.INPUT_OFFSET * 1000).toFixed(0)} ms`, "#74c0fc");
+    } else if (e.key === "]") {
+      cfg.INPUT_OFFSET = Math.min(0.5, cfg.INPUT_OFFSET + 0.01);
+      writeStorage(LS_OFFSET_KEY, +cfg.INPUT_OFFSET.toFixed(3));
+      effects.popup(canvas.width / 2, canvas.height * 0.28, `Offset ${(cfg.INPUT_OFFSET * 1000).toFixed(0)} ms`, "#74c0fc");
+    } else if (e.key === "r" || e.key === "R") {
+      el.recBtn.click();
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && (engine.state === STATE.PLAYING || engine.state === STATE.COUNTDOWN)) {
+      pauseGame();
+    }
   });
 
   el.songSelect.addEventListener("change", () => switchSong(el.songSelect.value));
-  el.restartBtn.addEventListener("click", startGame);
-  el.menuBtn.addEventListener("click", backToMenu);
+  el.playActionBtn.addEventListener("click", () => {
+    el.playActionBtn.blur();
+    startGame();
+  });
+  el.pauseBtn.addEventListener("click", () => {
+    el.pauseBtn.blur();
+    togglePause();
+  });
+  el.restartBtn.addEventListener("click", () => {
+    el.restartBtn.blur();
+    startGame();
+  });
+  el.menuBtn.addEventListener("click", () => {
+    el.menuBtn.blur();
+    backToMenu();
+  });
+  if (el.volSlider) {
+    el.volSlider.addEventListener("input", () => {
+      savedVolume = Number(el.volSlider.value) / 100;
+      audio.setMasterVolume(savedVolume);
+      writeStorage(LS_VOLUME_KEY, +savedVolume.toFixed(2));
+    });
+  }
   el.recBtn.addEventListener("click", async () => {
-    if (!recorder.isRecording) {
-      recorder.start();
-      el.recBtn.textContent = "⏹ Stop & Unduh";
-      el.recBtn.classList.add("recording");
-    } else {
-      Recorder.download(await recorder.stop());
+    el.recBtn.blur();
+    try {
+      if (!recorder.isRecording) {
+        recorder.start();
+        el.recBtn.textContent = "⏹ Stop & Unduh";
+        el.recBtn.classList.add("recording");
+      } else {
+        Recorder.download(await recorder.stop());
+        el.recBtn.textContent = "⏺ Rekam";
+        el.recBtn.classList.remove("recording");
+      }
+    } catch (err) {
+      console.error("Gagal merekam video:", err);
       el.recBtn.textContent = "⏺ Rekam";
       el.recBtn.classList.remove("recording");
+      effects.popup(canvas.width / 2, canvas.height * 0.28, "Rekaman tidak didukung browser", "#ff6b6b");
     }
   });
   el.songSelect.hidden = false;
   el.recBtn.hidden = false;
+  if (el.volWrap) el.volWrap.hidden = false;
   syncSongUi();
   syncButtons();
 
@@ -364,35 +526,78 @@ function run({ audio, tracker, notes, initialSong }) {
 
     // 2) Jam lagu (sumber kebenaran waktu); bernilai 0 saat lagu tidak diputar.
     const songTime = audio.getSongTime() - cfg.AUDIO_OFFSET;
+    const paused = engine.state === STATE.PAUSED;
 
-    // 3) Input gestur.
-    if (palm.triggered || spacePressed) onPalm(songTime);
-    spacePressed = false;
-    for (const lane of pinchRes.events) onPinch(lane, songTime);
+    if (!paused) {
+      // 3) Input gestur.
+      if (palm.triggered || spacePressed) onPalm(songTime);
+      spacePressed = false;
+      for (const lane of pinchRes.events) onPinch(lane, songTime);
 
-    // 4) Logika permainan: hold note + perisai Fever Shockwave + auto-miss.
-    for (const ev of engine.update(songTime, audio.duration, pinchRes.pressed, palm.open)) onEngineEvent(ev);
+      // 4) Logika permainan: hold note + perisai Fever Shockwave + auto-miss.
+      for (const ev of engine.update(songTime, audio.duration, pinchRes.pressed, palm.open)) onEngineEvent(ev);
+
+      // Percikan partikel kontinu selama hold note ditahan.
+      if (engine.state === STATE.PLAYING) {
+        holdSparkAcc += dt;
+        if (holdSparkAcc >= 0.045) {
+          holdSparkAcc = 0;
+          for (const n of engine.visibleNotes(songTime)) {
+            if (n.status === "HOLDING") {
+              const pad = renderer.padPosition(n.lane);
+              effects.burst(pad.x, pad.y, cfg.LANE_COLORS[n.lane], 3);
+            }
+          }
+        }
+      }
+    } else {
+      spacePressed = false;
+    }
+
+    if (engine.state !== prevState) {
+      if (engine.state === STATE.RESULT) {
+        const prevBest = highScores[currentSong.id]?.score ?? 0;
+        if (engine.score > 0 && engine.score > prevBest) {
+          isNewBest = true;
+          highScores[currentSong.id] = {
+            score: engine.score,
+            accuracy: +engine.accuracy.toFixed(1),
+            grade: engine.grade,
+          };
+          writeStorage(LS_SCORES_KEY, highScores);
+          refreshSongCardBadges();
+        }
+      }
+      prevState = engine.state;
+      syncButtons();
+    }
 
     // 5) Efek audio-reaktif dan Fever (echo hanya diubah saat statusnya berganti).
-    const beat = beatAnalyzer.update(now);
-    if (beat.isBeat) effects.beatRing();
+    const beat = paused ? { energy: 0, isBeat: false } : beatAnalyzer.update(now);
+    if (!paused && beat.isBeat) effects.beatRing();
     const fever = engine.state === STATE.PLAYING && engine.isFever(songTime);
     if (fever !== echoOn) {
       audio.setEcho(fever);
       echoOn = fever;
     }
-    effects.update(dt);
+    if (!paused) effects.update(dt);
 
     // 6) Render.
+    const zoom = engine.state === STATE.PLAYING ? stage.cameraZoom(beat.energy) : 1;
     renderer.render({
       video, landmarks, pinch: pinchRes, palm, engine, songTime, beat, fever, perf,
       recording: recorder.isRecording, debug, inputOffset: cfg.INPUT_OFFSET,
       usingFallbackBgm: audio.usingFallbackBgm, song: currentSong, loadingSong,
+      zoom,
+      songDuration: audio.duration,
+      bestScore: highScores[currentSong.id] ?? null,
+      isNewBest,
+      lastTiming,
     });
 
     // 6b) Lapisan panggung (lampu sorot, partikel, maskot) digambar setelah
     // renderer utama, hanya selama permainan berjalan.
-    stage.update(dt, beat, fever);
+    if (!paused) stage.update(dt, beat, fever);
     if (engine.state === STATE.PLAYING || engine.state === STATE.COUNTDOWN) {
       stage.draw(now / 1000, beat, fever);
     }

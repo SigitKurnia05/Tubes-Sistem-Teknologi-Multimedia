@@ -69,7 +69,7 @@
             <span class="lane-chip" style="--chip:#ffd43b"><b class="dot"></b>✋ Mulai / Fever</span>
           </div>
           <p class="shortcut-line">
-            <kbd>Spasi</kbd> mulai/Fever · <kbd>Enter</kbd> ulang · <kbd>Esc</kbd> menu · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> offset
+            <kbd>Spasi</kbd> mulai/Fever · <kbd>P</kbd> jeda · <kbd>Enter</kbd> ulang · <kbd>Esc</kbd> menu · <kbd>R</kbd> rekam · <kbd>D</kbd> debug · <kbd>[</kbd> <kbd>]</kbd> offset
           </p>
 
           <div class="song-picker" role="radiogroup" aria-label="Pilih lagu">
@@ -91,6 +91,8 @@
 
     <div class="toolbar">
       <select id="songSelect" class="song-select" aria-label="Pilih lagu" hidden></select>
+      <button id="playActionBtn" type="button" hidden>▶ Mulai</button>
+      <button id="pauseBtn" class="secondary" type="button" hidden>⏸ Jeda</button>
       <button id="restartBtn" class="secondary" type="button" hidden>
         <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -106,6 +108,10 @@
         <span>Menu</span>
       </button>
       <button id="recBtn" type="button" hidden>⏺ Rekam</button>
+      <label id="volWrap" class="vol-control" hidden title="Volume BGM">
+        <span aria-hidden="true">🔊</span>
+        <input id="volSlider" type="range" min="0" max="100" value="100" aria-label="Volume BGM" />
+      </label>
     </div>
   </main>
 

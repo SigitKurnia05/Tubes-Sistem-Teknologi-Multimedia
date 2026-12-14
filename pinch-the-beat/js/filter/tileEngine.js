@@ -9,6 +9,7 @@ export const STATE = Object.freeze({
   START: "START_SCREEN",
   COUNTDOWN: "COUNTDOWN",
   PLAYING: "PLAYING",
+  PAUSED: "PAUSED",
   RESULT: "RESULT",
 });
 
@@ -25,12 +26,13 @@ export const STATE = Object.freeze({
 
 /**
  * @typedef {Object} GameEvent
- * @property {"hit"|"miss"|"empty"|"holdComplete"|"shockwave"} type
+ * @property {"hit"|"miss"|"empty"|"holdComplete"|"holdRelease"|"shockwave"} type
  * @property {number} lane
  * @property {"PERFECT"|"GOOD"} [judgement]
  * @property {number} [dt] Selisih waktu pinch terhadap not (detik, + = terlambat).
  * @property {boolean} [isHold] true jika not memiliki durasi tahan.
  * @property {number} [bonus] Tambahan skor saat tahan selesai penuh.
+ * @property {number} [progress] Progres tahan 0..1 saat hold dilepas lebih awal.
  */
 
 /**
@@ -54,6 +56,7 @@ export function parseBeatmap(json) {
         status: "PENDING",
         judgement: null,
         holdProgress: 0,
+        _releaseAt: null,
       };
     })
     .sort((a, b) => a.time - b.time);
@@ -70,6 +73,7 @@ export class TileEngine {
     /** Detik terakhir yang masih punya not (termasuk ekor hold), dihitung sekali. */
     this.lastNoteEnd = notes.reduce((m, n) => Math.max(m, n.holdEnd), 0);
     this.state = STATE.START;
+    this._prePauseState = STATE.PLAYING;
     this.reset();
   }
 
@@ -79,6 +83,7 @@ export class TileEngine {
       n.status = "PENDING";
       n.judgement = null;
       n.holdProgress = 0;
+      n._releaseAt = null;
     }
     this.score = 0;
     this.combo = 0;
@@ -87,6 +92,7 @@ export class TileEngine {
     this.feverGauge = 0;
     this.feverUntil = -Infinity;
     this.feverShieldUntil = -Infinity;
+    this._prePauseState = STATE.PLAYING;
     this._nextIdx = 0; // indeks not tertua yang mungkin masih PENDING (optimasi)
   }
 
@@ -99,6 +105,28 @@ export class TileEngine {
   /** Kembali ke layar awal. */
   toStartScreen() {
     this.state = STATE.START;
+  }
+
+  /**
+   * Jeda permainan yang sedang berlangsung (COUNTDOWN atau PLAYING).
+   * @returns {boolean}
+   */
+  pause() {
+    if (this.state !== STATE.PLAYING && this.state !== STATE.COUNTDOWN) return false;
+    this._prePauseState = this.state;
+    this.state = STATE.PAUSED;
+    return true;
+  }
+
+  /**
+   * Lanjutkan permainan dari kondisi PAUSED.
+   * @returns {boolean}
+   */
+  resume() {
+    if (this.state !== STATE.PAUSED) return false;
+    this.state = this._prePauseState || STATE.PLAYING;
+    for (const n of this.notes) n._releaseAt = null;
+    return true;
   }
 
   /**
@@ -158,16 +186,25 @@ export class TileEngine {
         n.holdProgress = Math.max(0, Math.min(1, (inputTime - n.time) / n.duration));
         const reachedEnd = inputTime >= n.holdEnd - 0.08;
         const stillPressed = !!pressedLanes[n.lane] || shield || (this.feverReady && palmOpen);
+        const releaseGrace = this.cfg.HOLD_RELEASE_GRACE_SEC ?? 0.09;
         if (reachedEnd || (shield && songTime >= n.time)) {
           n.status = "HIT";
           n.holdProgress = 1;
+          n._releaseAt = null;
           const fever = this.isFever(songTime) ? this.cfg.FEVER_MULTIPLIER : 1;
           const bonus = Math.round(this.cfg.SCORE_PERFECT * 0.5 * fever);
           this.score += bonus;
           events.push({ type: "holdComplete", lane: n.lane, bonus });
-        } else if (!stillPressed && inputTime > n.time + 0.08) {
-          // Dilepas lebih awal: tetap tercatat HIT dari awal tekan, tanpa bonus tahan penuh.
-          n.status = "HIT";
+        } else if (stillPressed) {
+          n._releaseAt = null;
+        } else if (inputTime > n.time + 0.08) {
+          n._releaseAt ??= songTime;
+          if (songTime - n._releaseAt >= releaseGrace) {
+            // Dilepas lebih awal melewati grace jitter: tetap tercatat HIT dari awal tekan, tanpa bonus tahan penuh.
+            n.status = "HIT";
+            n._releaseAt = null;
+            events.push({ type: "holdRelease", lane: n.lane, progress: n.holdProgress });
+          }
         }
       }
     }
@@ -211,6 +248,7 @@ export class TileEngine {
     best.status = isHold ? "HOLDING" : "HIT";
     best.judgement = judgement;
     best.holdProgress = 0;
+    best._releaseAt = null;
     this.counts[judgement]++;
     this.combo++;
     this.maxCombo = Math.max(this.maxCombo, this.combo);
@@ -263,6 +301,15 @@ export class TileEngine {
   get accuracy() {
     const total = this.counts.PERFECT + this.counts.GOOD + this.counts.MISS;
     return total ? ((this.counts.PERFECT + 0.5 * this.counts.GOOD) / total) * 100 : 0;
+  }
+
+  /** Peringkat akhir (S / A / B / C) berdasarkan akurasi. */
+  get grade() {
+    const acc = this.accuracy;
+    if (acc >= 93) return "S";
+    if (acc >= 80) return "A";
+    if (acc >= 65) return "B";
+    return "C";
   }
 
   /**

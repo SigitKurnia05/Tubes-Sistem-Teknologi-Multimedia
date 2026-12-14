@@ -29,6 +29,13 @@ export class BeatAnalyzer {
     this._lastBeatMs = 0;
   }
 
+  /** Reset rata-rata energi saat memulai ulang atau berganti lagu. */
+  reset() {
+    this.energy = 0;
+    this._longAvg = 0;
+    this._lastBeatMs = 0;
+  }
+
   /**
    * Hitung energi frame ini.
    * @param {number} nowMs performance.now()
