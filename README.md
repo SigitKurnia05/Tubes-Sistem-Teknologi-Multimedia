@@ -11,7 +11,7 @@
 ## Daftar Isi
 
 - [Fitur & Mekanisme Utama](#fitur--mekanisme-utama)
-- [Katalog Lagu & Beatmap (8 Lagu)](#katalog-lagu--beatmap-8-lagu)
+- [Katalog Lagu & Beatmap (7 Lagu)](#katalog-lagu--beatmap-7-lagu)
 - [Cara Bermain & Pintasan Keyboard](#cara-bermain--pintasan-keyboard)
 - [Arsitektur Sistem & Pipeline Teknis](#arsitektur-sistem--pipeline-teknis)
 - [Menjalankan Secara Lokal](#menjalankan-secara-lokal)
@@ -26,7 +26,7 @@
 ## Fitur & Mekanisme Utama
 
 ### 1. Pemisahan Halaman Beranda Parallax & Arena 60 FPS
-- **Beranda Interaktif (`index.html`)**: Menampilkan *hero parallax* konser terpusat dengan lapisan not melodi PNG simetris, galeri *scroll* horizontal interaktif **Panduan 5 Jari 3D**, serta etalase katalog 8 lagu dalam grid `4 × 2`.
+- **Beranda Interaktif (`index.html`)**: Menampilkan *hero parallax* konser terpusat dengan lapisan not melodi PNG simetris, galeri *scroll* horizontal interaktif **Panduan 5 Jari 3D**, serta etalase katalog 7 lagu terpusat.
 - **Arena Filter Terpisah (`play.html`)**: Halaman permainan kamera dipisahkan dari efek *parallax* beranda agar GPU dan CPU fokus penuh mencapai target **60 FPS**. Lobi arena menampilkan latar konser, PNG melodi, chip jalur neon, dan indikator *equalizer* aktif yang otomatis dinonaktifkan (`display: none` + `body.is-live`) tepat saat kamera mulai berjalan sehingga beban dekorasi selama permainan bernilai **0 ms**.
 
 ### 2. Kontrol *Pinch-to-Tap* 4 Jalur & Gestur Telapak Terbuka (`✋`)
@@ -59,7 +59,7 @@
 
 ---
 
-## Katalog Lagu & Beatmap (8 Lagu)
+## Katalog Lagu & Beatmap (7 Lagu)
 
 Pemain dapat memilih lagu langsung dari beranda (`index.html`), layar lobi arena (`play.html`), maupun menggantinya kapan saja lewat *dropdown* *toolbar* tanpa memuat ulang halaman. Jeda *echo* Fever (`setEchoDelay`) dan penyeimbang volume (`setBgmGain`) otomatis menyesuaikan lagu aktif.
 
@@ -72,16 +72,13 @@ Pemain dapat memilih lagu langsung dari beranda (`index.html`), layar lobi arena
 | 5 | **Yamko Rambe Yamko** | Tradisional Papua (EDM Remix) | `124` | `85 dtk` | `.wav` (`14,3 MB`) | `song5.json` | `153` | `2` | `0,242 dtk` | Aransemen EDM ritmis dengan *fade-in* & *fade-out* |
 | 6 | **inshallah** | bbno$ | `126` | `76 dtk` | `.wav` (`12,8 MB`) | `song6.json` | `141` | `1` | `0,238 dtk` | *Half-time groove* intro/verse + grid nol-jitter |
 | 7 | **what does the fox say** | Ylvis | `128` | `75 dtk` | `.wav` (`12,6 MB`) | `song7.json` | `142` | `2` | `0,234 dtk` | *Electropop* cepat dengan pola jari anti-kusut |
-| 8 | **Laskar Pelangi** | Nidji | `90,2` | `225 dtk` | `.mp3` (`5,15 MB`) | `song8.json` | `278` | **`47`** (`16,9%`) | `0,333 dtk` | **Uji coba *hold note* & DP *beat-tracking***: mengunci ketukan Kick–Snare (`1-2-3-4`) + lirik & nada tahan (`0,79–1,85 dtk`) |
-
-> **Catatan Format Audio (`.mp3` vs `.wav`):** Web Audio API (`AudioContext.decodeAudioData`) mendukung `.mp3` secara *native* di seluruh browser modern. Untuk *Laskar Pelangi* versi penuh (`225` dtk), format `.mp3` hanya `5,15 MB` (jauh lebih ringan dibanding `.wav` penuh `~39,7 MB`) dengan kompensasi *gain* (`gain: 1.75`) di `js/config.js` agar *loudness* dan efek *Beat Pulse* setara dengan 7 lagu `.wav` yang dinormalkan ke `−9 LUFS`.
 
 ---
 
 ## Cara Bermain & Pintasan Keyboard
 
 1. Buka aplikasi di **Google Chrome** atau **Microsoft Edge**, pelajari panduan 5 jari di beranda, lalu klik kartu lagu atau tombol **Mulai Bermain** untuk masuk ke arena (`play.html`).
-2. Di arena, pilih salah satu dari 8 lagu lalu klik **Mulai Kamera** dan izinkan akses kamera.
+2. Di arena, pilih salah satu dari 7 lagu lalu klik **Mulai Kamera** dan izinkan akses kamera.
 3. Posisikan satu tangan menghadap kamera pada jarak `40–80 cm` dengan pencahayaan yang cukup terang dan latar belakang yang kontras dengan warna kulit.
 4. Tahan **telapak tangan terbuka (`✋`)** selama `0,2` detik (atau tekan `Spasi`) untuk memulai hitung mundur 3 detik.
 5. Jepit ibu jari dengan jari sesuai jalur saat tuts menyentuh garis hit bawah; tahan jepitan pada tuts panjang hingga garis ekornya selesai.
@@ -118,7 +115,7 @@ Webcam ─► <video> (requestVideoFrameCallback) ─► MediaPipe Hand Landmark
                         │ event pinch & status hold                                             │
                         ▼                                                                       ▼
 AudioContext.currentTime ─► songTime ─► TileEngine (hit-window, hold note, skor, combo, Fever & Shield)
-BGM (8 lagu .wav/.mp3, setBgmGain) ─► AnalyserNode ─► BeatAnalyzer (FFT 130–400 Hz + RMS + EMA) ──┐
+BGM (7 lagu .wav, setBgmGain) ─► AnalyserNode ─► BeatAnalyzer (FFT 130–400 Hz + RMS + EMA) ───────┐
                         │                                                                         │
                         ▼                                                                         ▼
           Stage + EffectSystem + OverlayRenderer (Canvas 2D 8 layer, tanpa shadowBlur) ◄──────────┘
@@ -175,10 +172,10 @@ Tubes-Sistem-Teknologi-Multimedia/
     ├── play.html                            # Arena filter kamera terpisah (target 60 FPS)
     ├── package.json                         # Skrip server lokal (`npm start`)
     ├── css/
-    │   ├── style.css                        # Styling beranda parallax, galeri 5 jari, & grid lagu 4×2
+    │   ├── style.css                        # Styling beranda parallax, galeri 5 jari, & katalog lagu
     │   └── play.css                         # Styling arena 60 FPS & lobi konser (nonaktif saat live)
     ├── js/
-    │   ├── config.js                        # Konstanta kalibrasi & katalog 8 lagu (`CONFIG.SONGS`)
+    │   ├── config.js                        # Konstanta kalibrasi & katalog 7 lagu (`CONFIG.SONGS`)
     │   ├── parallax.js                      # Mesin parallax hemat CPU & scroll horizontal 5 jari
     │   ├── main.js                          # Integrasi pipeline & main loop permainan
     │   ├── tracking/                        # camera.js, handTracker.js, geometry.js, pinchDetector.js, gestureDetector.js
@@ -187,8 +184,8 @@ Tubes-Sistem-Teknologi-Multimedia/
     │   ├── recorder/                        # recorder.js (MediaRecorder kanvas + Web Audio)
     │   └── utils/                           # perfMonitor.js (FPS rata-rata/p5 & latensi rata-rata/p95)
     ├── assets/
-    │   ├── audio/                           # 7 lagu .wav + Laskar Pelangi.mp3
-    │   ├── beatmaps/                        # song1.json s.d. song8.json
+    │   ├── audio/                           # 7 lagu .wav
+    │   ├── beatmaps/                        # song1.json s.d. song7.json
     │   └── images/                          # hero-landing.avif, hero-guitarist.jpg, melody-wave.png, melody-clef.png,
     │                                        # guide-thumb/index/middle/ring/pinky/palm.jpg, mascot.png, mascot_back.png
     └── tools/                               # tap-to-record.html & tapToRecord.js (alat bantu beatmap)
@@ -214,7 +211,7 @@ Tubes-Sistem-Teknologi-Multimedia/
 | **2** | 27 Nov – 3 Des 2026 | **Implementasi Penuh Aplikasi Web (HTML/CSS/JS), Audio, & Deployment:**<br>• Memigrasikan rancangan proyek ke aplikasi web murni (ES Module tanpa *build step*) dan menyiapkan workflow deployment otomatis ke GitHub Pages.<br>• Membangun modul **Tracking** (`camera.js`, `handTracker.js`, `geometry.js`, `pinchDetector.js`, `gestureDetector.js`) dengan `requestVideoFrameCallback` untuk pengukuran latensi.<br>• Membangun modul **Filter & UI** (`tileEngine.js`, `effects.js`, `overlayRenderer.js`) dengan tampilan tuts bergaya *Piano Tiles*, dukungan *hold note* (`duration`), sistem skor/combo/Fever, serta panel HUD FPS dan latensi (`perfMonitor.js`).<br>• Membangun modul **Audio & Perekaman** (`audioEngine.js`, `beatAnalyzer.js`, `synth.js`, `recorder.js`) serta alat `tap-to-record.html` untuk pemetaan ketukan.<br>• Menyiapkan aset BGM awal (±73 detik) dan beatmap `song1.json` (85 not, 14 *hold note*), memperbaiki *stacking* UI tombol mulai kamera, serta menonaktifkan SFX hit/miss agar permainan terasa natural mengikuti musik. |
 | **3** | 4 – 8 Des 2026 | **Penambahan Fitur Pilih Lagu & 4 Lagu Baru (Hindia, Safe and Sound, Shut Up and Dance, Yamko Rambe Yamko):**<br>• Menambahkan katalog lagu `CONFIG.SONGS` (`js/config.js`), kartu **Pilih Lagu** di layar intro, *dropdown* ganti lagu tanpa *reload* di *toolbar*, serta tampilan judul lagu aktif pada layar *Start* & *Result*.<br>• Menyesuaikan aset lagu pertama menjadi `River In You.wav` serta menambahkan 4 lagu baru format 44,1 kHz stereo WAV beserta beatmap terkunci ke beat bass/drum: `Hindia.wav` + `song2.json` (105 BPM, 73 dtk, 124 not), `Safe and Sound.wav` + `song3.json` (118 BPM, 73 dtk, 140 not), `Shut Up and Dance.wav` + `song4.json` (128 BPM, 82 dtk, 159 not, *fade-out* mulus), dan `Yamko Rambe Yamko.wav` + `song5.json` (124 BPM, 85 dtk, 153 not, *fade-in* & *fade-out* mulus), lengkap dengan penyesuaian dinamis jeda *echo* Fever (`setEchoDelay`).<br>• Memperbarui `tools/tap-to-record.html` agar mendukung pemilihan lagu preset dari `CONFIG.SONGS` dan membersihkan aset *dummy*. |
 | **4** | 9 Des 2026 | **Penambahan Lagu Baru, Efek Panggung, Parallax Landing Page, & Audit Tracking 3D:**<br>• Menambahkan `Inshallah.wav` + `song6.json` (bbno$, 126 BPM, 76 dtk, 141 not) dan `What Does the Fox Say.wav` + `song7.json` (Ylvis, 128 BPM, 75 dtk, 142 not), menormalkan *loudness* ke `−9 LUFS`, serta menurunkan gema Fever (`feedback 0,20`, `wet 0,25`) agar tetap jernih.<br>• Menambahkan modul `js/filter/stage.js` (biaya render terukur `0,111 ms/frame`, yaitu `0,7%` dari anggaran 60 FPS) dengan lampu sorot jari, simfoni partikel, dan maskot hewan prosedural.<br>• Membangun **Parallax Landing Page** (`index.html`, `css/style.css`, `js/parallax.js`) dengan latar konser (`hero-landing.avif`), aset melodi PNG, serta galeri *scroll* horizontal **6 kartu panduan 3D 5 jari** (`guide-*.jpg`), dan memisahkan arena permainan ke `play.html` (`css/play.css`) agar bebas drop FPS.<br>• Melakukan audit & perbaikan mendalam `pinchDetector.js` dan `geometry.js` (fusi 3D `worldLandmarks`, jarak bantalan distal 35% TIP→DIP, skor *curl* + kecepatan menutup, *hysteresis* adaptif, dan *smart suppression*) untuk menyelesaikan masalah jari tengah & jari manis yang sempat tertukar/miss. |
-| **5** | 10 Des 2026 | **Penambahan *Laskar Pelangi* (DP *Beat-Tracking* + 47 Hold Note) & Penyempurnaan UI/Etika Digital:**<br>• Menghapus lagu DPS dan merapikan penomoran beatmap, lalu menambahkan **Nidji — *Laskar Pelangi*** (`Laskar Pelangi.mp3`, `5,15 MB`, `90,2 BPM`, `225 dtk`) beserta `song8.json` hasil pelacakan ketukan DP (*dynamic programming* 331 ketukan *live-drummer*, `bestFluxLagMs = 0 ms`) + pola Kick–Snare & lirik (`278` not, **`47` *hold note*** = `16,9%`, durasi tahan `0,79–1,85 dtk`, 0 *overlap*, jarak transisi Manis↔Kelingking `≥ 606 ms`) serta dukungan `setBgmGain()` per lagu.<br>• Menambahkan inline SVG favicon di `index.html`, `play.html`, dan `tools/tap-to-record.html` untuk menghilangkan error `404 /favicon.ico`.<br>• Menengahkan komposisi hero parallax secara presisi dengan pembingkaian melodi simetris, menyelaraskan grid 8 lagu `4 × 2`, serta memperkaya lobi arena `play.html` dengan latar konser, PNG notes melayang, chip jalur neon, dan indikator *equalizer* aktif yang otomatis nonaktif saat kamera menyala (`body.is-live`).<br>• Melengkapi dokumentasi lisensi seluruh 8 lagu, pemisahan lisensi kode vs. aset pihak ketiga, dan pernyataan etika digital. |
+| **5** | 10 – 14 Des 2026 | **Penyempurnaan Katalog 7 Lagu, UI Presisi, & Dokumentasi Etika Digital:**<br>• Merapikan katalog lagu menjadi 7 lagu `.wav` (`song1.json` s.d. `song7.json`, seluruhnya potongan singkat `73–85` dtk) serta menambahkan dukungan penyeimbang volume `setBgmGain()` per lagu.<br>• Menambahkan inline SVG favicon di `index.html`, `play.html`, dan `tools/tap-to-record.html` untuk menghilangkan error `404 /favicon.ico`.<br>• Menengahkan komposisi hero parallax secara presisi dengan pembingkaian melodi simetris, menyelaraskan tata letak 7 kartu lagu terpusat di beranda dan lobi, serta memperkaya lobi arena `play.html` dengan latar konser, PNG notes melayang, chip jalur neon, dan indikator *equalizer* aktif yang otomatis nonaktif saat kamera menyala (`body.is-live`).<br>• Melengkapi dokumentasi lisensi seluruh 7 lagu, pemisahan lisensi kode vs. aset pihak ketiga, dan pernyataan etika digital. |
 
 ---
 
@@ -232,7 +229,7 @@ Penggunaan berkas lagu dalam repositori ini semata-mata dilakukan untuk keperlua
 1. **UU No. 28 Tahun 2014 tentang Hak Cipta (Republik Indonesia) — Pasal 43 & Pasal 44 ayat (1) huruf a**: Pengambilan, penggandaan, atau pemanfaatan sebagian/seluruh ciptaan dengan mencantumkan sumber secara lengkap untuk kepentingan **pendidikan, penelitian, penulisan karya ilmiah, dan penyusunan laporan** sepanjang bersifat non-komersial dan tidak merugikan kepentingan ekonomi yang wajar dari Pencipta atau Pemegang Hak Cipta.
 2. **UU No. 28 Tahun 2014 — Pasal 38 (Ekspresi Budaya Tradisional)**: Mengakui lagu daerah *Yamko Rambe Yamko* sebagai Ekspresi Budaya Tradisional (EBT) Papua yang hak ciptanya dipegang oleh Negara, sekaligus menghormati hak terkait atas rekaman/aransemen remix modern yang digunakan.
 3. **Penghormatan Hak Moral (*Moral Rights*)**: Setiap karya dicantumkan judul asli, artis/penampil, pencipta/komposer, tahun rilis, dan label/pemegang hak rekaman secara lengkap dan transparan.
-4. **Non-Komersial & Minimalisasi Distribusi**: Aplikasi tidak dimonetisasi (bebas iklan dan bayaran), tidak menyediakan fitur *streaming* musik terpisah atau tombol unduh audio mentah, serta membatasi durasi 7 dari 8 berkas audio menjadi potongan singkat (`73–85` detik). Khusus *Laskar Pelangi* (`225` detik) digunakan sementara sebagai studi uji coba pemetaan *hold note* panjang mengikuti struktur lirik penuh (Intro–Verse–Pre-Chorus–Chorus–Bridge–Outro).
+4. **Non-Komersial & Minimalisasi Distribusi**: Aplikasi tidak dimonetisasi (bebas iklan dan bayaran), tidak menyediakan fitur *streaming* musik terpisah atau tombol unduh audio mentah, serta membatasi durasi seluruh 7 berkas audio menjadi potongan singkat (`73–85` detik).
 5. **Komitmen *Notice & Takedown***: Apabila pencipta, penerbit, atau label rekaman mengajukan keberatan atas keberadaan berkas audio tertentu pada repositori akademik ini, tim berkomitmen segera menghapus berkas audio tersebut. Aplikasi telah dirancang dengan **synthesizer Web Audio lokal (`js/audio/synth.js`)** sehingga tetap dapat dijalankan sepenuhnya tanpa bergantung pada berkas audio pihak ketiga.
 
 ### 3. Daftar Lengkap Lisensi & Atribusi Lagu (`pinch-the-beat/assets/audio/`)
@@ -246,7 +243,6 @@ Penggunaan berkas lagu dalam repositori ini semata-mata dilakukan untuk keperlua
 | 5 | ***Yamko Rambe Yamko*** *(EDM Remix)*<br>(`Yamko Rambe Yamko.wav`) | Aransemen EDM Remix modern | Lagu daerah tradisional Papua *(Ekspresi Budaya Tradisional)* | Tradisional (versi remix modern) | **Komposisi:** Negara RI (Pasal 38 UU Hak Cipta)<br>**Rekaman/Aransemen:** Pemegang hak aransemen terkait (**All Rights Reserved**) | **EBT + Hak Terkait Aransemen** | Potongan `85 dtk` (*fade-in/out*), non-komersial edukasi |
 | 6 | ***inshallah***<br>(`Inshallah.wav`) | bbno$ | Alexander Leon Gumuchian (bbno$) dkk. | 2026 · Single | Independen / Broke | **All Rights Reserved** | Potongan `76 dtk` (+120 ms *lead-in*), non-komersial edukasi |
 | 7 | ***The Fox (What Does the Fox Say?)***<br>(`What Does the Fox Say.wav`) | Ylvis | Bård Ylvisåker, Vegard Ylvisåker, Christian Løchstøer, Tor Erik Hermansen, Mikkel S. Eriksen, Nicholas Boundy | 2013 · Single (*I kveld med YLVIS*) | Concorde TV AS / 45th & 3rd Music LLC / Parlophone & Warner Music Norway | **All Rights Reserved** | Potongan `75 dtk` (+120 ms *lead-in*), non-komersial edukasi |
-| 8 | ***Laskar Pelangi***<br>(`Laskar Pelangi.mp3`) | Nidji | Giring Ganesha & Nidji | 2008 · OST *Laskar Pelangi* | PT Musica Studio's | **All Rights Reserved** | Versi penuh `225 dtk` (uji coba *beatmap* lirik & 47 *hold note*), non-komersial edukasi |
 
 ### 4. Lisensi Pustaka, Font, & Aset Visual
 
