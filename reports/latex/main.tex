@@ -1,0 +1,645 @@
+% ============================================================================
+% LAPORAN AKHIR TUGAS BESAR — FILTER INTERAKTIF PINCH THE BEAT
+% Template LaTeX Program Studi Teknik Informatika — ITERA
+% Fokus: Filter Interaktif Pinch the Beat (Maksimal 8 Halaman)
+% ============================================================================
+\documentclass[a4paper,10pt]{article}
+
+% ---------- Pengkodean & Font Times New Roman (Code Snippet tetap Monospace) ----------
+\usepackage{iftex}
+\ifPDFTeX%
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}   % menyediakan vektor lmtt khusus untuk code snippets (listings)
+  \usepackage{mathptmx}  % menyeragamkan font teks & matematika menjadi Times New Roman
+\else
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+\fi
+\usepackage[indonesian]{babel}
+
+% ---------- Margin Halaman (Template ITERA, Maksimal 8 Halaman) ----------
+\usepackage[a4paper,left=2.1cm,right=2.1cm,top=2.1cm,bottom=2.1cm,headheight=14pt,headsep=12pt,footskip=22pt]{geometry}
+
+% ---------- Tipografi & Matematika ----------
+\usepackage{textcomp}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 2pt}{3pt plus 1pt minus 1pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 1pt minus 1pt}{2pt plus 1pt minus 1pt}
+\titlespacing*{\subsubsection}{0pt}{4pt plus 1pt minus 1pt}{1.5pt}
+
+% ---------- Warna (Hanya untuk Code Snippet listings; dimuat SEBELUM tikz & pgfplots) ----------
+\usepackage[table]{xcolor}
+
+\definecolor{codegreen}{rgb}{0,0.55,0}
+\definecolor{codegray}{rgb}{0.45,0.45,0.45}
+\definecolor{codepurple}{rgb}{0.55,0,0.78}
+\definecolor{backcolour}{rgb}{0.96,0.96,0.93}
+
+% ---------- Gambar, Subgambar, Diagram Outline Hitam, & Grafik ----------
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[font=small,skip=4pt]{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,patterns}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+% ---------- Tabel ----------
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% ---------- Daftar, URL, Header/Footer, & Code Snippets ----------
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.35em}
+\usepackage{xurl}
+\urlstyle{same}
+\usepackage{fancyhdr}
+\usepackage{listings}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={const, let, var, function, return, if, else, for, of, in, while,
+            class, constructor, export, import, from, async, await, new, this,
+            true, false, null, undefined, try, catch, throw, continue, break, typeof},
+  keywordstyle=\color{codegreen}\bfseries,
+  ndkeywords={Math, Number, Object, Array, Map, Promise, AudioContext, MediaRecorder, Date},
+  ndkeywordstyle=\color{blue!65!black}\bfseries,
+  identifierstyle=\color{black},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  commentstyle=\color{codegray}\itshape,
+  stringstyle=\color{codepurple},
+  morestring=[b]',
+  morestring=[b]", % chktex 18
+  morestring=[b]`
+}
+
+\lstdefinestyle{iteracode}{
+  backgroundcolor=\color{backcolour},
+  commentstyle=\color{codegray}\itshape,
+  keywordstyle=\color{codegreen}\bfseries,
+  numberstyle=\tiny\color{codegray},
+  stringstyle=\color{codepurple},
+  basicstyle=\fontfamily{lmtt}\selectfont\scriptsize,
+  columns=fullflexible,
+  breakatwhitespace=false,
+  breaklines=true,
+  captionpos=b,
+  keepspaces=true,
+  numbers=left,
+  numbersep=7pt,
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=2,
+  frame=single,
+  rulecolor=\color{black!15},
+  xleftmargin=11pt,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+\lstset{style=iteracode}
+
+% ---------- Hyperref (WAJIB dimuat paling akhir) ----------
+\usepackage[
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=black,
+  citecolor=black,
+  pdftitle={Laporan Akhir Tugas Besar: Filter Interaktif Pinch the Beat},
+  pdfauthor={Sigit Kurnia Hartawan, Bayu Brigas Novaldi, Muhammad Romadhon Santoso}
+]{hyperref}
+
+% ---------- Label Bahasa Indonesia (Template ITERA) ----------
+\addto\captionsindonesian{%
+  \renewcommand{\figurename}{Gambar}%
+  \renewcommand{\tablename}{Tabel}%
+  \renewcommand{\refname}{Daftar Pustaka}%
+}
+\renewcommand{\lstlistingname}{Kode}
+
+% ---------- Paragraf Blok Tanpa Indentasi (Template ITERA) ----------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.38em}
+
+% ============================================================================
+% IDENTITAS LAPORAN
+% ============================================================================
+\newcommand{\AnggotaSatu}{Sigit Kurnia Hartawan (123140033)}
+\newcommand{\AnggotaDua}{Bayu Brigas Novaldi (123140072)}
+\newcommand{\AnggotaTiga}{Muhammad Romadhon Santoso (123140031)}
+\newcommand{\NamaHeader}{Sigit Kurnia Hartawan (123140033) dkk.}
+\newcommand{\MataKuliah}{Sistem Teknologi Multimedia (IF25{-}40305)}
+\newcommand{\JenisTugas}{Laporan Akhir Tugas Besar}
+\newcommand{\TanggalLaporan}{15 Desember 2026}
+\newcommand{\JudulFooter}{Laporan Akhir: Filter Interaktif Pinch the Beat}
+
+% ---------- Header & Footer Halaman 2 dst. (Template ITERA) ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \NamaHeader}
+\fancyhead[R]{\small \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\fancyfoot[C]{\small \JudulFooter}
+\renewcommand{\footrulewidth}{0.5pt}
+
+% ============================================================================
+\begin{document}
+
+% -------------------- KOP HALAMAN PERTAMA (TEMPLATE ITERA) ------------------
+\thispagestyle{empty}
+
+\vspace*{-0.55cm}
+\begin{center}
+  \includegraphics[width=0.52\textwidth]{images/logo_itera.png}
+\end{center}
+
+\vspace{0.1cm}
+\noindent\rule{\textwidth}{3pt}
+\vspace{0.1cm}
+
+\noindent{\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r @{}}
+  Nama: \AnggotaSatu{} & Tugas: \JenisTugas{} \\
+  \phantom{Nama: }\AnggotaDua{} & Tanggal: \TanggalLaporan{} \\
+  \phantom{Nama: }\AnggotaTiga{} & \\
+  Mata Kuliah: \MataKuliah{} & \\
+\end{tabular*}}
+
+\vspace{0.08cm}
+\noindent\rule{\textwidth}{0.75pt}
+
+\vspace{0.2cm}
+\begin{center}
+  {\Large Pinch the Beat}\\[0.1cm]
+  {\normalsize Filter Kamera Interaktif 4-Lane Rhythm Game Tanpa Sentuhan\\
+  Berbasis 3D Hand Tracking dan Real-Time Audio Processing}
+\end{center}
+\vspace{0.05cm}
+
+\subsection*{Abstrak}
+Pinch the Beat adalah filter kamera interaktif bergaya \textit{4-lane Piano Tiles} yang dimainkan tanpa menyentuh layar. Filter ini menggabungkan \textit{real-time hand tracking} 21 \textit{landmark} 2D/3D (\textit{MediaPipe Hand Landmarker}), \textit{audio processing} memakai \textit{Web Audio API}, \textit{8-layer Canvas 2D rendering}, dan \textit{live video+audio recording} yang seluruhnya berjalan \textit{on-device}. Kontrolnya memakai gestur \textit{pinch-to-tap}: jempol (LM 4) berperan sebagai \textit{anchor} untuk mencubit telunjuk, jari tengah, jari manis, dan kelingking saat menekan \textit{tap note} maupun menahan \textit{hold note}. Masalah klasik kamera monokular---estimasi kedalaman $z$ yang kurang presisi dan jari tengah yang mudah tertukar dengan jari manis---diatasi lewat jarak segmen 3D \textit{pad-to-pad} di ruas ujung jari, bobot $z$ adaptif terhadap kemiringan telapak, \textit{disambiguation score} berbasis \textit{finger curl} dan \textit{closing velocity}, serta \textit{adaptive hysteresis} bebas \textit{deadlock}. Seluruh \textit{falling tiles} disinkronkan ke \textit{hardware audio clock} (AudioContext.currentTime), dilengkapi \textit{FFT beat detection} 130--400~Hz (\textit{Beat Pulse}), efek \textit{BPM-synced echo} pada \textit{Fever Mode} $\times 2$ + \textit{Shockwave Shield}, efek panggung ringan ($\approx 0{,}111\text{ ms/frame}$) + \textit{360\textdegree{} mascot}, serta 7 \textit{beatmap} satu tangan dengan total 855 not.
+
+\noindent\textit{Kata Kunci:} \textit{interactive camera filter}, \textit{3D hand tracking}, MediaPipe, \textit{pinch-to-tap}, \textit{FFT beat detection}, \textit{Web Audio API}, Canvas 2D.
+
+% ============================================================================
+\section{Pendahuluan}
+% ============================================================================
+Saat membuat filter \textit{rhythm game} di kamera RGB biasa (tanpa sensor kedalaman), cara paling umum yang dicoba adalah \textit{air-tap}, yaitu menggerakkan jari maju-mundur ke arah kamera. Kendalanya, estimasi sumbu kedalaman ($z$) dari kamera monokular sangat mudah meleset. Begitu jarak tangan berubah, telapak sedikit miring (\textit{foreshortening}), atau muncul \textit{depth noise}, deteksi sering meleset atau memicu \textit{double-tap}.
+
+Di Pinch the Beat, masalah tersebut dihindari dengan mengganti input menjadi \textit{pinch-to-tap} 4 \textit{lane} berbasis 21 \textit{hand landmarks} 2D/3D dari MediaPipe~\cite{lugaresi2019mediapipe,zhang2020mediapipehands}. Filter tidak membaca gerakan maju-mundur ke kamera, melainkan mengukur jarak relatif 3D antara jempol dan empat jari lain yang sudah dinormalisasi terhadap ukuran telapak tangan. Cakupan utama yang dibangun pada filter ini meliputi:
+\begin{enumerate}
+  \item \textit{Pinch-to-tap detector} 4 \textit{lane} dan gestur \textit{open palm} yang \textit{scale-invariant}, tahan kemiringan tangan, serta akurat membedakan jari tengah dari jari manis pada tempo cepat.
+  \item Sinkronisasi \textit{falling tiles} (\textit{tap} dan \textit{hold note}) terhadap musik memakai \textit{hardware audio clock} (\textit{Web Audio API})~\cite{w3c2021webaudio} dan analisis energi beat FFT 130--400~Hz~\cite{bello2005onset}.
+  \item \textit{8-layer filter rendering}, \textit{stage effects} ringan, \textit{360\textdegree{} mascot}, dan \textit{live muxing} rekaman video + audio (\textit{MediaRecorder API})~\cite{w3c2024mediarecorder} pada target 60 FPS dengan pemrosesan 100\% \textit{on-device}.
+\end{enumerate}
+
+% ============================================================================
+\section{Konsep dan Mekanisme Interaksi Filter}
+% ============================================================================
+Filter menampilkan \textit{camera feed} yang di-\textit{mirror} secara horizontal, dengan 4 \textit{lane} vertikal di bagian tengah (lebar 56\% frame). Pemain cukup menghadapkan satu tangan ke kamera dari jarak 40--80~cm. Jempol (LM 4) dipakai sebagai \textit{anchor} lalu dipertemukan dengan empat jari lainnya untuk menekan \textit{lane} 1--4 sesuai warna identitas pada Tabel~\ref{tab:gestur} dan Gambar~\ref{fig:panduan5jari}. Untuk kontrol global tanpa menyentuh layar, pemain cukup membuka telapak tangan (\textit{Open Palm}) selama 0,2 detik: otomatis memulai lagu, mengaktifkan \textit{Fever Mode} $\times 2$ + \textit{Shockwave Shield}, atau mengulang permainan di layar akhir.
+
+\begin{table}[H]
+  \centering
+  \caption{Pemetaan Gestur 5 Jari dan Indeks Landmark MediaPipe pada Filter Pinch the Beat}\label{tab:gestur}
+  \renewcommand{\arraystretch}{1.12}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{L{2.9cm} C{2.3cm} C{1.3cm} C{2.4cm} Y}
+    \toprule
+    Gestur / Jari & Landmark & Lane & Warna Identitas & Fungsi di Filter \\
+    \midrule
+    Jempol (\textit{Anchor}) & LM 4 (THUMB\_TIP) & --- & Kuning (\#ffd43b) & Titik \textit{anchor} untuk mencubit jari \textit{lane} 1--4 \\
+    Jempol + Telunjuk & LM 4 + LM 8 & Lane 1 & Merah Muda (\#ff4d6d) & Menekan \& menahan tile Lane 1 \\
+    Jempol + Tengah & LM 4 + LM 12 & Lane 2 & Biru (\#4dabf7) & Menekan \& menahan tile Lane 2 \\
+    Jempol + Manis & LM 4 + LM 16 & Lane 3 & Hijau (\#51cf66) & Menekan \& menahan tile Lane 3 \\
+    Jempol + Kelingking & LM 4 + LM 20 & Lane 4 & Ungu (\#b197fc) & Menekan \& menahan tile Lane 4 \\
+    Open Palm & 4 jari lurus ($0{,}2\text{ dtk}$) & Global & Emas (\#ffd43b) & Start lagu, aktifkan \textit{Fever} $\times 2$ + \textit{Shield}, atau \textit{restart} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.155\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/guide-thumb.jpg}
+    \caption{\scriptsize Jempol}\label{fig:g-thumb}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.155\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/guide-index.jpg}
+    \caption{\scriptsize Lane 1}\label{fig:g-index}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.155\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/guide-middle.jpg}
+    \caption{\scriptsize Lane 2}\label{fig:g-middle}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.155\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/guide-ring.jpg}
+    \caption{\scriptsize Lane 3}\label{fig:g-ring}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.155\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/guide-pinky.jpg}
+    \caption{\scriptsize Lane 4}\label{fig:g-pinky}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.155\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/guide-palm.jpg}
+    \caption{\scriptsize Open Palm}\label{fig:g-palm}
+  \end{subfigure}
+  \caption{Visualisasi Gestur 5 Jari (\textit{Pinch-to-Tap} Lane 1--4) dan \textit{Open Palm} (Start \& Fever)}\label{fig:panduan5jari}
+\end{figure}
+
+Selain \textit{tap note} biasa, filter mendukung \textit{hold note} (duration $> 0{,}05$ detik) untuk mengikuti nada vokal atau instrumen yang ditahan. Secara visual, \textit{hold note} punya titik ekor di ujung atas, ikon panah ($\blacktriangle$) di kepala tile, \textit{vertical fill bar} (holdProgress) yang naik selama ditahan, dan percikan partikel kontinu. Menahan sampai ujung memberi bonus $+50\% \times \text{SCORE\_PERFECT} \times M_{\text{fever}}$. Karena dimainkan dengan satu tangan, seluruh \textit{beatmap} mengikuti aturan \textit{One-Hand Ergonomics}: tidak ada not baru yang tumpang tindih selama \textit{hold note} aktif ($\text{time}_{\text{next}} \ge \text{holdEnd}_{\text{prev}} + \text{release gap}$). Untuk pengujian dan kalibrasi cepat, tersedia \textit{keyboard shortcuts}: Space (Start/Fever), P (Pause/Resume + \textit{auto-pause}), Enter (Restart), Esc (Menu), R (Record), D (Debug overlay $d_{\text{norm}}$/\textit{curl}), dan \lbrack/\rbrack{} (geser INPUT\_OFFSET $\pm 10\text{ ms}$).
+
+% ============================================================================
+\section{Arsitektur dan Pipeline Pemrosesan Filter Real-Time}
+% ============================================================================
+Seluruh proses---mulai dari \textit{camera capture}, \textit{hand tracking}, audio DSP, \textit{rhythm engine}, \textit{rendering}, sampai \textit{recording}---berjalan lokal di satu \textit{main loop} (js/main.js). Supaya \textit{frame rate} tetap stabil di 60 FPS, inferensi \textit{landmark} hanya dijalankan ketika ada frame video baru (FrameClock.hasNewFrame), ditambah \textit{adaptive throttling} (minDetectInterval) yang menyesuaikan rata-rata waktu inferensi (detectMsAvg). Alur data antar-modul ditampilkan pada Gambar~\ref{fig:arsitektur}, sedangkan konstanta kalibrasi utama di js/config.js diringkas pada Tabel~\ref{tab:kalibrasi}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    font=\scriptsize,
+    >=Stealth,
+    execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+    stage/.style={rectangle, rounded corners=5pt, draw=black, line width=0.5pt, dashed, fill=none, inner sep=6pt},
+    dbox/.style={rectangle, rounded corners=4pt, draw=black, line width=0.65pt, fill=white, text width=3.55cm, align=center, minimum height=1.02cm, inner sep=4pt},
+    dwide/.style={rectangle, rounded corners=4pt, draw=black, line width=0.65pt, fill=white, text width=8.25cm, align=center, minimum height=0.92cm, inner sep=4pt},
+    dfull/.style={rectangle, rounded corners=4pt, draw=black, line width=0.65pt, fill=white, text width=12.65cm, align=center, minimum height=0.86cm, inner sep=4pt},
+    darr/.style={-{Stealth[length=2.1mm]}, line width=0.65pt, draw=black, rounded corners=3pt},
+    albl/.style={font=\tiny, fill=white, inner sep=1.2pt, text=black}
+  ]
+    % Baris 1: Input & Tracking
+    \node[dbox] (cam) {1. Webcam \& FrameClock\\ getUserMedia (max 720p)\\ rVFC (captureTime)};
+    \node[dbox, right=0.82cm of cam] (mp) {2. HandTracker\\ MediaPipe Vision 0.10.14\\ 21 Landmarks 2D \& 3D};
+    \node[dbox, right=0.82cm of mp] (audio) {3. AudioEngine\\ 7 Lagu .wav + synth.js\\ AudioContext.currentTime};
+
+    % Baris 2: Gesture Detectors & Beat Analyzer
+    \node[dbox, below=0.62cm of cam] (pinch) {PinchDetector 3D\\ Pad-to-Pad, 3D Fusion, Curl,\\ Hysteresis \& Lock};
+    \node[dbox, below=0.62cm of mp] (palm) {PalmGestureDetector\\ Open Palm ($0{,}2\text{ dtk}$)\\ Trigger Start \& Fever};
+    \node[dbox, below=0.62cm of audio] (beat) {BeatAnalyzer\\ FFT 130--400~Hz + RMS\\ EMA ($\alpha=0{,}25$) \& Onset};
+
+    % Baris 3: TileEngine
+    \node[dwide, below=0.65cm of palm, xshift=-2.18cm] (engine) {4. TileEngine (tileEngine.js)\\ State (START/COUNTDOWN/PLAYING/PAUSED/RESULT), Hit Window ($\pm 120/\pm 220\text{ ms}$),\\ \textit{Hold Note} Progress (grace 90~ms), Score, Combo, \textit{Fever} $\times 2$, \& \textit{Shockwave Shield} ($0{,}75\text{ dtk}$)};
+
+    % Baris 4: Visual Filter Renderer
+    \node[dfull, below=0.65cm of engine, xshift=2.18cm] (render) {5. Visual Filter Renderer: OverlayRenderer (8 Layer) + EffectSystem + Mascot 360\textdegree{} + Stage (stage.js)\\ Tanpa shadowBlur, \textit{offscreen vignette cache} $256\times 144$, spotlights, particles, animal mascots, \& HUD PerfMonitor};
+
+    % Baris 5: Recorder
+    \node[dwide, below=0.62cm of render] (rec) {6. Recorder (recorder.js) --- Live Muxing Output\\ captureStream (30 FPS) + MediaStreamDestination $\rightarrow$ MediaRecorder (.webm / .mp4, 4~Mbps)};
+
+    % Swimlane grouping (outline hitam putus-putus)
+    \begin{pgfonlayer}{background}
+      \node[stage, fit=(cam)(mp)(pinch)(palm), label={[font=\tiny, text=black]above left:Computer Vision \& Gesture Pipeline}] {};
+      \node[stage, fit=(audio)(beat), label={[font=\tiny, text=black]above right:Audio DSP Pipeline}] {};
+    \end{pgfonlayer}
+
+    % Konektor ortogonal berlabel
+    \draw[darr] (cam) -- node[albl, above] {frame} (mp);
+    \draw[darr] (mp.south) -- ++(0,-0.22) -| (pinch.north);
+    \draw[darr] (mp) -- node[albl, right] {21 LM} (palm);
+    \draw[darr] (audio) -- node[albl, right] {FFT} (beat);
+    \draw[darr] (pinch.south) -- ++(0,-0.24) -| node[albl, pos=0.25, above] {pinch/hold} ([xshift=-2.18cm]engine.north);
+    \draw[darr] (palm.south) -- node[albl, right] {palm} ([xshift=2.18cm]engine.north);
+    \draw[darr] (audio.west) -- ++(-0.32,0) |- node[albl, pos=0.72, above] {songTime} ([yshift=0.15cm]engine.east);
+    \draw[darr] (engine.south) -- node[albl, right] {state \& notes} ([xshift=-2.18cm]render.north);
+    \draw[darr] (beat.south) -- ++(0,-1.85) -| node[albl, pos=0.22, right] {energy/onset} ([xshift=4.3cm]render.north);
+    \draw[darr] (render) -- node[albl, right] {video stream} (rec);
+    \draw[darr, dashed] (audio.east) -- ++(0.38,0) |- node[albl, pos=0.25, right] {audio} (rec.east);
+  \end{tikzpicture}
+  \caption{Diagram Arsitektur dan Pipeline Pemrosesan Real-Time Filter Pinch the Beat}\label{fig:arsitektur}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Parameter Kalibrasi Utama Filter pada js/config.js}\label{tab:kalibrasi}
+  \renewcommand{\arraystretch}{1.1}
+  \footnotesize
+  \begin{tabularx}{\textwidth}{L{3.75cm} C{3.3cm} Y}
+    \toprule
+    Konstanta Filter & Default Value & Fungsi Teknis \\
+    \midrule
+    CAMERA\_WIDTH / HEIGHT & $1280 \times 720$ px & Batas resolusi canvas agar render \& recording stabil 60 FPS \\
+    PINCH\_PRESS & [0.31, 0.35, 0.36, 0.37] & Threshold tekan $d_{\text{norm}}$ \textit{pad-to-pad} (Telunjuk, Tengah, Manis, Kelingking) \\
+    PINCH\_RELEASE\_GAP & $0{,}07$ & Celah \textit{hysteresis} lepas maksimum untuk mencegah \textit{double-tap} \\
+    PALM\_HOLD\_SEC & $0{,}2\text{ dtk}$ & Durasi tahan \textit{open palm} untuk memicu Start atau Fever \\
+    HIT\_WINDOW\_PERFECT / GOOD & $0{,}12\text{ dtk}$ / $0{,}22\text{ dtk}$ & Toleransi timing terhadap \textit{hit line} (HIT\_LINE\_Y = 0.82) \\
+    INPUT\_OFFSET / LOOKAHEAD & $0{,}08\text{ dtk}$ / $1{,}8\text{ dtk}$ & Kompensasi \textit{tracking latency} (\lbrack/\rbrack) dan waktu jatuh tile \\
+    HOLD\_RELEASE\_GRACE\_SEC & $0{,}09\text{ dtk}$ ($90\text{ ms}$) & \textit{Grace period} agar \textit{jitter} 1--2 frame tidak memutus \textit{hold note} \\
+    FEVER\_DURATION / SHIELD & $8\text{ dtk}$ / $0{,}75\text{ dtk}$ & Durasi skor $\times 2$ Fever dan \textit{Shockwave Shield} anti-putus combo \\
+    MASCOT\_COMBO\_THRESHOLD & $10$ combo & Batas \textit{streak} tanpa miss untuk Mode Hype \& \textit{360\textdegree{} Mascot} \\
+    BEAT\_LOW / HIGH\_HZ, $\alpha$ & $130$--$400\text{ Hz}$, $0{,}25$ & \textit{Frequency band} bass/piano dan koefisien EMA di BeatAnalyzer \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Implementasi Subsistem Inti Filter}
+% ============================================================================
+
+\subsection{Hand Tracking dan 3D Pinch Detection (js/tracking/)}
+Modul camera.js mengambil \textit{front camera stream} tanpa mikrofon (audio: false) dan mencatat captureTime memakai requestVideoFrameCallback~\cite{wicg2024rvfc}. Selanjutnya, handTracker.js menjalankan \textit{MediaPipe Hand Landmarker} (float16, numHands: 1)~\cite{google2024handlandmarker} dengan prioritas GPU (\textit{auto-fallback} ke CPU), lalu me-\textit{mirror} koordinat 2D ($x'=1-x$) dan metrik 3D worldLandmarks ($x'_w=-x_w$).
+
+Mengukur jarak ujung jari 2D saja tidak cukup karena dua kendala lapangan: (a) ketika jarak tangan berubah atau telapak agak miring, skala 2D ikut bergeser dan \textit{noise} sumbu $z$ membesar; (b) saat mencubit jempol secara alami, jari tengah dan jari manis bersentuhan di bagian bantalan ruas ujung (\textit{distal pad}), bukan tepat di ujung kuku, sehingga kedua jari ini paling sering tertukar. Karena itu, geometry.js dan pinchDetector.js menerapkan empat langkah:
+\begin{enumerate}
+  \item \textit{Frontal Ratio} dan Bobot $z$ Adaptif\\
+  Tingkat lurusnya telapak ke kamera dihitung lewat $f_{\text{frontal}} = \mathrm{clamp}_{[0,1]}\!\left(d_{\text{2D}}(\mathrm{LM}_5, \mathrm{LM}_{17}) / (0{,}78\,\bar{L}_{\text{axial}})\right)$ untuk mengatur bobot sumbu $z$ ($w_z^{\text{img}} = 0{,}14 + 0{,}42(1 - f_{\text{frontal}})$ dan $w_z^{\text{world}} = 0{,}20 + 0{,}50(1 - f_{\text{frontal}})$). Jadi saat tangan menghadap lurus ke lensa, \textit{z-noise} diredam; tapi saat tangan miring, kedalaman 3D tetap dipakai.
+  \item \textit{Robust Palm Size} (robustPalmSize3D)\\
+  Pembagi normalisasi menggabungkan rata-rata 3 sumbu metakarpal ($\bar{L}_{\text{axial}}$) dan lebar pangkal jari $W_{\text{knuckle}} = 1{,}18\,d_{\text{3D}}(\mathrm{LM}_5, \mathrm{LM}_{17})$ lewat $P_{\text{robust}} = \max(\bar{L}_{\text{axial}},\, 0{,}55\,\bar{L}_{\text{axial}} + 0{,}45\,W_{\text{knuckle}})$, supaya jaraknya \textit{scale-invariant}.
+  \item Jarak 3D \textit{Pad-to-Pad} (distSegmentToSegment3D)\\
+  Daripada jarak titik-ke-titik, sistem menghitung jarak minimum antar-segmen 3D pada ruas ujung jempol (THUMB\_TIP $\rightarrow 0{,}45\,\text{IP}$) dan tiap jari (TIP $\rightarrow \rho_i\,\text{DIP}$, $\rho=[0{,}45,\,0{,}65,\,0{,}65,\,0{,}50]$), lalu dibagi $P_{\text{robust}}$.
+  \item Fusi 3D/2D+Z dan \textit{Disambiguation Score} (Tengah vs.\ Manis)\\
+  Jarak akhir $d_i$ menggabungkan estimasi gambar ($d^{\text{img}}_i$) dan metrik 3D ($d^{\text{world}}_i$), lalu dipadukan dengan jarak ujung 2D ($d^{\text{2D}}_i$), \textit{3D finger curl} ($c_i \in [0,1]$), dan \textit{closing velocity} ($v_i = \max(0, d^{(t-1)}_i - d^{(t)}_i)$) menjadi skor pemenang:
+  \begin{equation}
+    S_i = 0{,}74\,d_i + 0{,}26\,\min\!\left(d^{\text{2D}}_i,\; d_i + 0{,}16\right) - 0{,}05\,c_i - 0{,}14\,\min\!\left(0{,}18,\; v_i\right)
+  \end{equation}
+\end{enumerate}
+Jari dengan $S_i$ terkecil dikunci sebagai pemenang (\textit{closest-finger lock}), sementara jari kandidat lain ditahan sementara supaya tidak muncul \textit{ghost pinch}. Agar tidak macet, tersedia 4 mekanisme \textit{deadlock recovery}, \textit{adaptive release hysteresis}, \textit{legato transfer} untuk pindah jari cepat, dan toleransi tangan hilang hingga 2 frame (MAX\_MISSING\_FRAMES = 2). Di gestureDetector.js, \textit{Open Palm} aktif bila 4 jari lurus ($\text{dist}(\text{TIP},\text{WRIST}) > 1{,}1\,\text{dist}(\text{PIP},\text{WRIST})$) dan $\min_i d_i > 0{,}48$ selama 0,2 detik. Implementasi fusi 3D dan \textit{disambiguation score} ada pada Kode~\ref{lst:pinch}.
+
+\begin{lstlisting}[language=JavaScript, float=htbp, caption={Fusi Jarak 3D dan Disambiguation Score Jari pada js/tracking/pinchDetector.js}, label={lst:pinch}]
+const frontal = palmFrontalRatio2D(lm, this.aspect);
+const zWeightImg = 0.14 + (1 - frontal) * 0.42;
+const zWeightWorld = 0.2 + (1 - frontal) * 0.5;
+const palmImg = robustPalmSize3DNorm(lm, this.aspect, zWeightImg);
+const dImg = [0, 1, 2, 3].map((i) => distThumbToFingerPadImg(lm, i, this.aspect, zWeightImg) / palmImg);
+const d2DTip = [0, 1, 2, 3].map((i) => dist2D(lm[LM.THUMB_TIP], lm[LANE_FINGER_TIPS[i]], this.aspect) / palmImg);
+
+const palmWorld = worldLm ? robustPalmSize3D(worldLm) : 0;
+let d = dImg, curls = [0, 1, 2, 3].map((i) => fingerCurl3DNorm(lm, i, this.aspect, zWeightImg));
+if (palmWorld >= 1e-4) {
+  const dWorld = [0, 1, 2, 3].map((i) => distThumbToFingerPadWorld(worldLm, i, zWeightWorld) / palmWorld);
+  d = [0, 1, 2, 3].map((i) => frontal >= 0.55
+    ? Math.min(dImg[i], 0.5 * dWorld[i] + 0.5 * dImg[i]) : 0.6 * dWorld[i] + 0.4 * dImg[i]);
+  curls = [0, 1, 2, 3].map((i) => Math.max(fingerCurl3D(worldLm, i), fingerCurl3DNorm(lm, i, this.aspect, zWeightImg)));
+}
+const closing = [0, 1, 2, 3].map((i) => (this._prevD ? Math.max(0, this._prevD[i] - d[i]) : 0));
+const scores = [0, 1, 2, 3].map((i) =>
+  0.74 * d[i] + 0.26 * Math.min(d2DTip[i], d[i] + 0.16) - 0.05 * curls[i] - 0.14 * Math.min(0.18, closing[i]));
+\end{lstlisting}
+
+\subsection{Audio Engine, Hardware Clock Sync, dan Beat Analyzer (js/audio/)}
+Modul audioEngine.js memakai AudioContext mode interactive, menyimpan \textit{cache} AudioBuffer tiap lagu, serta menyiapkan \textit{royalty-free fallback synth} (synth.js lewat OfflineAudioContext, nada C5--E5--G5--B5 + bass 196~Hz) jika file audio gagal dimuat. Posisi jatuh semua \textit{tile} selalu dihitung dari \textit{hardware audio clock}, bukan dari requestAnimationFrame atau Date.now, sehingga visual tidak pernah \textit{drift} walau FPS kamera naik-turun:
+\begin{equation}
+  t_{\text{song}} = t_{\text{ctx}} - t_{\text{start}} - L_{\text{output}} - \Delta_{\text{audio}}
+\end{equation}
+dengan $L_{\text{output}}$ diambil dari outputLatency/baseLatency. Saat \textit{Fever Mode} aktif, cabang \textit{feedback delay} menyala halus ($\pm 50\text{ ms}$) dengan feedback = 0.20, echoWet = 0.25 (maksimal 4 lapis \textit{echo} bersih), dan delayTime otomatis mengikuti setengah ketukan BPM lagu aktif. Alur graf sinyal audio ditampilkan pada Gambar~\ref{fig:audiograph}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    font=\scriptsize,
+    >=Stealth,
+    execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+    ab/.style={rectangle, rounded corners=4pt, draw=black, line width=0.65pt, fill=white, minimum width=2.05cm, minimum height=0.82cm, align=center, inner sep=3.5pt},
+    ob/.style={rectangle, rounded corners=4pt, draw=black, line width=0.65pt, fill=white, minimum width=2.35cm, minimum height=0.76cm, align=center, inner sep=3.5pt},
+    vb/.style={rectangle, rounded corners=4pt, draw=black, line width=0.65pt, fill=white, minimum width=2.55cm, minimum height=0.76cm, align=center, inner sep=3.5pt},
+    darr/.style={-{Stealth[length=2.1mm]}, line width=0.65pt, draw=black, rounded corners=3pt},
+    albl/.style={font=\tiny, fill=white, inner sep=1pt, text=black}
+  ]
+    \node[ab] (src) {BGM Source\\ .wav / synth.js};
+    \node[ab, right=0.55cm of src] (bgain) {bgmGain\\ $0{,}8 \times \text{scale}$};
+    \node[ab, right=0.55cm of bgain] (anl) {AnalyserNode\\ fftSize=2048};
+    \node[ab, right=0.55cm of anl] (mst) {masterGain\\ Vol.\ $0\dots 1$};
+    \node[ob, right=0.65cm of mst, yshift=0.5cm] (spk) {Speaker Out\\ ctx.destination};
+    \node[ob, right=0.65cm of mst, yshift=-0.5cm] (rec) {Live Muxing\\ MediaStreamDest};
+
+    \node[ab, below=0.82cm of bgain, xshift=1.25cm] (del) {DelayNode\\ echoDelaySec};
+    \node[ab, below=0.58cm of del] (fb) {feedbackGain\\ $0{,}20$ (4 lapis)};
+    \node[ab, right=0.65cm of del] (wet) {echoWet\\ $0 \leftrightarrow 0{,}25$};
+    \node[vb, above=0.62cm of anl] (ba) {BeatAnalyzer\\ FFT 130--400~Hz + RMS + EMA};
+
+    \draw[darr] (src) -- (bgain);
+    \draw[darr] (bgain) -- (anl);
+    \draw[darr] (anl) -- (mst);
+    \draw[darr] (anl) -- node[albl, right] {FFT data} (ba);
+    \draw[darr] (ba.east) -- ++(0.45,0) node[right, font=\tiny, text=black] {Beat Pulse, Rings, Camera Zoom};
+    \draw[darr] (mst.east) -- ++(0.24,0) |- (spk.west);
+    \draw[darr] (mst.east) -- ++(0.24,0) |- (rec.west);
+
+    \draw[darr] (bgain.south) |- node[albl, pos=0.25, left] {Fever} (del.west);
+    \draw[darr] (del) -- (wet);
+    \draw[darr] (wet.east) -| (mst.south);
+    \draw[darr] ([xshift=0.3cm]del.south) -- ([xshift=0.3cm]fb.north);
+    \draw[darr] ([xshift=-0.3cm]fb.north) -- ([xshift=-0.3cm]del.south);
+  \end{tikzpicture}
+  \caption{Diagram Alur Audio Graph (audioEngine.js) dan Cabang Beat Reactivity}\label{fig:audiograph}
+\end{figure}
+
+Untuk animasi \textit{Beat Pulse}, beatAnalyzer.js menggabungkan energi \textit{frequency band} 130--400~Hz ($B$) dengan \textit{time-domain RMS} menjadi $E_{\text{raw}} = \min(1,\, 0{,}7\,B + 0{,}3\,\min(1, 3\cdot\text{RMS}))$, menghaluskannya dengan EMA ($E^{(t)}_{\text{ema}} = 0{,}25\,E_{\text{raw}} + 0{,}75\,E^{(t-1)}_{\text{ema}}$), dan menandai \textit{onset}~\cite{bello2005onset} bila $E_{\text{raw}} > 1{,}35\,\bar{E}_{\text{long}}$, $E_{\text{raw}} > 0{,}08$, serta jarak dari beat sebelumnya $> 150\text{ ms}$ (Kode~\ref{lst:beat}).
+
+\begin{lstlisting}[language=JavaScript, float=htbp, caption={Perhitungan Energi FFT 130--400 Hz, RMS, EMA, dan Onset di js/audio/beatAnalyzer.js}, label={lst:beat}]
+update(nowMs) {
+  this.analyser.getByteFrequencyData(this.freqData);
+  let sum = 0;
+  for (let i = this.lowBin; i <= this.highBin; i++) sum += this.freqData[i];
+  const band = sum / ((this.highBin - this.lowBin + 1) * 255);
+  this.analyser.getFloatTimeDomainData(this.timeData);
+  let sq = 0;
+  for (const v of this.timeData) sq += v * v;
+  const rms = Math.sqrt(sq / this.timeData.length);
+  const raw = Math.min(1, 0.7 * band + 0.3 * Math.min(1, rms * 3));
+  this.energy = this.emaAlpha * raw + (1 - this.emaAlpha) * this.energy;
+  this._longAvg = 0.02 * raw + 0.98 * this._longAvg;
+  const isBeat = raw > this._longAvg * 1.35 && raw > 0.08 && nowMs - this._lastBeatMs > 150;
+  if (isBeat) this._lastBeatMs = nowMs;
+  return { energy: this.energy, isBeat };
+}
+\end{lstlisting}
+
+\subsection{Rhythm Engine, 8-Layer Filter Renderer, dan Live Recording (js/filter/, js/recorder/)}
+Rhythm Engine (tileEngine.js)\\
+Setiap \textit{pinch} dicek pada waktu terkoreksi $t_{\text{in}} = t_{\text{song}} - \text{INPUT\_OFFSET}$ terhadap \textit{hit window} $\pm 120\text{ ms}$ (PERFECT, 300 poin) dan $\pm 220\text{ ms}$ (GOOD, 100 poin). Skor dihitung dengan $\Delta\text{Skor} = \mathrm{round}(S_{\text{base}} \cdot (1 + 0{,}01\min(C, 50)) \cdot M_{\text{fever}})$ (Kode~\ref{lst:tile}) dan akurasi $(N_{\text{P}} + 0{,}5\,N_{\text{G}}) / N_{\text{total}} \times 100\%$ (Grade S $\ge 93\%$, A $\ge 80\%$, B $\ge 65\%$, C $< 65\%$). Ada dua pengaman agar \textit{gameplay} tetap adil: \textit{Hold Release Grace} 90~ms supaya \textit{tracking jitter} 1--2 frame tidak langsung memutus \textit{hold note}, dan \textit{Fever Shockwave Shield} 0,75~dtk (+ palmGrace) yang otomatis menyapu not lewat sebagai PERFECT ketika pemain membuka telapak tangan untuk menyalakan Fever, jadi \textit{combo} tidak putus.
+
+\begin{lstlisting}[language=JavaScript, float=htbp, caption={Evaluasi Hit Window, Transisi Hold Note, dan Skor Combo/Fever di js/filter/tileEngine.js}, label={lst:tile}]
+handlePress(lane, songTime) {
+  const t = songTime - this.cfg.INPUT_OFFSET;
+  let best = null;
+  for (let i = this._nextIdx; i < this.notes.length; i++) {
+    const n = this.notes[i];
+    if (n.time - t > this.cfg.HIT_WINDOW_GOOD) break;
+    if (n.lane !== lane || n.status !== "PENDING") continue;
+    if (Math.abs(n.time - t) <= this.cfg.HIT_WINDOW_GOOD &&
+        (!best || Math.abs(n.time - t) < Math.abs(best.time - t))) best = n;
+  }
+  if (!best) return { type: "empty", lane };
+  const judgement = Math.abs(t - best.time) <= this.cfg.HIT_WINDOW_PERFECT ? "PERFECT" : "GOOD";
+  best.status = best.duration > 0 ? "HOLDING" : "HIT";
+  this.counts[judgement]++; this.combo++;
+  const base = judgement === "PERFECT" ? this.cfg.SCORE_PERFECT : this.cfg.SCORE_GOOD;
+  const fever = this.isFever(songTime) ? this.cfg.FEVER_MULTIPLIER : 1;
+  this.score += Math.round(base * (1 + Math.min(this.combo, 50) * 0.01) * fever);
+  return { type: "hit", lane, judgement, isHold: best.duration > 0 };
+}
+\end{lstlisting}
+
+8-Layer Filter Renderer (overlayRenderer.js, effects.js, mascot.js, stage.js)\\
+Canvas 2D (alpha: false) merender delapan \textit{layer} berurutan: (1) \textit{mirrored camera feed} + \textit{background dim}; (2) \textit{Beat Pulse} memakai \textit{offscreen vignette cache} $256 \times 144$ px; (3) 4 \textit{lane Piano Tiles} (berubah pelangi saat Hype $\ge 10\times$ combo dan Fever); (3.5) sepasang \textit{360\textdegree{} cat mascot} 4 pose yang berputar sinkron BPM (Gambar~\ref{fig:maskot}); (4) \textit{falling tiles} \& \textit{hold fill bar}; (5) \textit{hit line} \& 4 tombol jari; (6) \textit{hand skeleton} 21 \textit{landmark} dengan garis jarak \textit{pinch} dinamis; (7) \textit{spark particles} (MAX\_PARTICLES = 220) \& \textit{judgement popup}; dan (8) HUD skor, \textit{Fever gauge}, indikator \textit{Early/Late}, peringatan tangan keluar frame, FPS, dan \textit{latency}. Modul stage.js menambahkan \textit{finger spotlight}, \textit{Fever particle rain} (maks 140), \textit{diagonal light sweep}, dan 5 \textit{procedural animal mascot} (\textit{fox, cat, frog, bird, bunny}) dengan \textit{render cost} terukur hanya $\approx 0{,}111\text{ ms/frame}$.
+
+Live Recording (recorder.js) dan Beatmap Tool (tapToRecord.js)\\
+Perekaman video + audio memakai \textit{live muxing}: menggabungkan captureStream dari canvas (30 FPS) dan AudioEngine.recordStream ke MediaRecorder (4~Mbps, \textit{1-second chunks}, prioritas VP9/VP8/H.264, langsung simpan lokal). Untuk membuat \textit{beatmap} baru, tapToRecord.js merekam ketukan tombol dan durasi \textit{hold note} ($\ge 0{,}22\text{ dtk}$) berbasis AudioContext.currentTime ke format JSON\@.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[c]{0.36\textwidth}
+    \centering
+    \begin{subfigure}[b]{0.47\textwidth}
+      \centering
+      \includegraphics[height=2.85cm]{images/mascot.png}
+      \caption{\scriptsize Pose Depan}\label{fig:mascot-front}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.47\textwidth}
+      \centering
+      \includegraphics[height=2.85cm]{images/mascot_back.png}
+      \caption{\scriptsize Pose Shield}\label{fig:mascot-back}
+    \end{subfigure}
+    \caption{Sprite Mascot 360\textdegree{} (mascot.js)}\label{fig:maskot}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.62\textwidth}
+    \centering
+    \captionof{table}{Ringkasan Efek Interaktif Filter Pinch the Beat}\label{tab:efek}
+    \renewcommand{\arraystretch}{1.08}
+    \scriptsize
+    \begin{tabularx}{\textwidth}{L{2.35cm} Y}
+      \toprule
+      Efek Filter & Trigger \& Perilaku Utama \\
+      \midrule
+      Pinch Spark & Ledakan partikel di \textit{hit pad} \& ujung jari saat hit (PERFECT/GOOD) dan \textit{hold} selesai \\
+      Beat Pulse & Energi FFT 130--400~Hz + RMS menggerakkan \textit{vignette}, \textit{beat ring}, sekat \textit{lane}, \& zoom $1{,}00$--$1{,}02\times$ \\
+      Stage (stage.js) & \textit{Finger spotlight}, partikel bertingkat, \textit{light sweep}, \textit{Fever rain}, \& 5 hewan prosedural ($0{,}111\text{ ms/frame}$) \\
+      Mascot 360\textdegree{} & Muncul pada $\ge 10\times$ combo tanpa miss; berputar 4 pose sinkron BPM \& pose heroik saat Shield \\
+      Fever \& Shield & \textit{Open Palm} $0{,}2\text{ dtk}$ saat \textit{gauge} penuh: skor $\times 2$ ($8\text{ dtk}$), \textit{BPM echo}, \& shield $0{,}75\text{ dtk}$ \\
+      Miss Shake & Tile terlewat ($> 0{,}22\text{ dtk}$) memicu \textit{screen shake} singkat \& kilatan merah di \textit{lane} terkait \\
+      \bottomrule
+    \end{tabularx}
+  \end{minipage}
+\end{figure}
+
+% ============================================================================
+\section{Katalog Lagu, Analisis Beatmap, dan Performa Filter}
+% ============================================================================
+Filter ini membawa 7 lagu stereo WAV 44,1~kHz berdurasi 73--85 detik (ternormalisasi di kisaran $-9\text{ LUFS}$, plus setBgmGain $2{,}5\times$ tanpa \textit{clipping} khusus \textit{River Flows in You} yang dinamikanya lembut). Ketujuh \textit{beatmap} disusun dari analisis sustain melodi/vokal dan algoritma \textit{Viterbi dynamic programming}~\cite{forney1973viterbi} dengan hasil terverifikasi: 0 overlap, 0 same-finger repeat, dan 0 fast Ring $\leftrightarrow$ Pinky jump (Tabel~\ref{tab:katalog}). Dari total 855 not (720 \textit{tap}, 135 \textit{hold}) pada Gambar~\ref{fig:beatmap-chart}, pembagian bebannya dibuat realistis untuk satu tangan: Telunjuk (29,7\%) dan Tengah (31,8\%) mendapat porsi terbesar karena paling lincah, sedangkan Manis (23,7\%) dan Kelingking (14,7\%) lebih ringan supaya jari tidak cepat pegal.
+
+\begin{table}[H]
+  \centering
+  \caption{Katalog 7 Lagu dan Statistik Beatmap Filter Pinch the Beat (song1.json hingga song7.json)}\label{tab:katalog}
+  \renewcommand{\arraystretch}{1.1}
+  \scriptsize
+  \begin{tabularx}{\textwidth}{C{0.35cm} L{2.45cm} L{1.85cm} C{0.8cm} C{0.85cm} C{0.7cm} C{1.15cm} C{0.95cm} Y}
+    \toprule
+    \# & Judul Lagu & Artis & BPM & Durasi & Not & Hold (\%) & Echo & Distribusi Lane (1/2/3/4) \& Karakter \\
+    \midrule
+    1 & River Flows in You & Yiruma & 79,5 & 73 dtk & 84 & 17 (20,2\%) & 0,377 s & 23/27/20/14; piano lembut, gain: 2.5 \\
+    2 & Everything U Are & Hindia & 105 & 73 dtk & 106 & 17 (16,0\%) & 0,286 s & 33/33/25/15; \textit{groove} pop-indie \& tahan vokal \\
+    3 & Safe and Sound & Capital Cities & 118 & 73 dtk & 118 & 19 (16,1\%) & 0,254 s & 36/37/29/16; \textit{synth-pop} energik seimbang \\
+    4 & Shut Up and Dance & WALK THE MOON & 128 & 82 dtk & 142 & 21 (14,8\%) & 0,234 s & 43/45/32/22; pop-rock cepat, \textit{fade-out} mulus \\
+    5 & Yamko Rambe Yamko & Trad.\ Papua (EDM) & 124 & 85 dtk & 146 & 21 (14,4\%) & 0,242 s & 44/47/34/21; ritmis EDM, penuh jeda \textit{drop} \\
+    6 & inshallah & bbno\$ & 126 & 76 dtk & 133 & 19 (14,3\%) & 0,238 s & 38/43/32/20; \textit{half-time groove} beraksen \\
+    7 & what does the fox say & Ylvis & 128 & 75 dtk & 126 & 21 (16,7\%) & 0,234 s & 37/40/31/18; electropop cepat anti-kusut \\
+    \midrule
+    \multicolumn{5}{r}{Total / Proporsi 7 Beatmap:} & 855 & 135 (15,8\%) & --- & 254 / 272 / 203 / 126 (29,7\% / 31,8\% / 23,7\% / 14,7\%) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        ybar stacked, bar width=10pt, width=\textwidth, height=4.1cm,
+        ymin=0, ymax=175, ylabel={Jumlah Not}, ylabel style={font=\scriptsize},
+        xtick={1,2,3,4,5,6,7}, xticklabels={S1,S2,S3,S4,S5,S6,S7},
+        tick label style={font=\scriptsize},
+        legend style={at={(0.5,1.02)}, anchor=south, legend columns=2, font=\scriptsize, draw=none},
+        ymajorgrids=true, grid style={dashed, black!35}, enlarge x limits=0.12
+      ]
+        \addplot[fill=white, draw=black, line width=0.6pt] coordinates {(1,67) (2,89) (3,99) (4,121) (5,125) (6,114) (7,105)};
+        \addplot[pattern=north east lines, pattern color=black, draw=black, line width=0.6pt] coordinates {(1,17) (2,17) (3,19) (4,21) (5,21) (6,19) (7,21)};
+        \legend{Tap Note, Hold Note}
+      \end{axis}
+    \end{tikzpicture}
+    \caption{Proporsi Tap Note vs.\ Hold Note per Lagu (S1--S7)}\label{fig:chart-taphold}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \begin{axis}[
+        ybar, bar width=18pt, bar shift=0pt, width=\textwidth, height=4.1cm,
+        ymin=0, ymax=330, ylabel={Total Not (7 Lagu)}, ylabel style={font=\scriptsize},
+        xtick={1,2,3,4}, xticklabels={Telunjuk,Tengah,Manis,Kelingking},
+        tick label style={font=\scriptsize}, nodes near coords,
+        every node near coord/.append style={font=\scriptsize, text=black},
+        ymajorgrids=true, grid style={dashed, black!35}, enlarge x limits=0.22
+      ]
+        \addplot[fill=white, draw=black, line width=0.6pt] coordinates {(1,254) (2,272) (3,203) (4,126)};
+      \end{axis}
+    \end{tikzpicture}
+    \caption{Distribusi Ergonomi 4 Lane Jari}\label{fig:chart-lanes}
+  \end{subfigure}
+  \caption{Analisis Kuantitatif 855 Not pada 7 Beatmap Filter Pinch the Beat}\label{fig:beatmap-chart}
+\end{figure}
+
+Optimasi 60 FPS dan PerfMonitor\\
+Supaya \textit{frame time} tetap di bawah $16{,}67\text{ ms}$, diterapkan enam optimasi: (1) batas resolusi canvas $1280 \times 720$; (2) \textit{adaptive detection throttling} saat detectMsAvg $\ge 13\text{ ms}$; (3) \textit{offscreen vignette cache} $256 \times 144$ px; (4) hapus shadowBlur yang berat dan ganti dengan \textit{2-pass halo} + \textit{cached lane geometry}; (5) \textit{particle cap} ($220 + 140$) dengan biaya stage.js terukur $0{,}111\text{ ms/frame}$ ($0{,}7\%$ \textit{frame budget} 60 FPS); serta (6) \textit{cache} AudioBuffer. Di akhir lagu, perfMonitor.js menampilkan FPS rata-rata, FPS minimum (p5), dan \textit{end-to-end latency} (performance.now $-$ captureTime) pada layar RESULT sesuai format Tabel~\ref{tab:benchmark}.
+
+% TODO: Ganti [Isi] pada Tabel 5 dengan hasil aktual layar RESULT PerfMonitor di perangkat uji.
+\begin{table}[H]
+  \centering
+  \caption{Format Evaluasi Performa Filter dari PerfMonitor (Layar RESULT)}\label{tab:benchmark}
+  \renewcommand{\arraystretch}{1.12}
+  \footnotesize
+  \begin{tabular}{@{}l c c c c c@{}}
+    \toprule
+    \multirow{2}{*}{Skenario Pengujian Filter} & \multicolumn{2}{c}{Frame Rate (FPS)} & \multicolumn{3}{c}{End-to-End Latency (ms)} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-6}
+    & Avg & Min (p5) & Avg & p95 & Pinch Avg \\
+    \midrule
+    Normal (GPU Delegate, 720p) & [Isi] & [Isi] & [Isi] & [Isi] & [Isi] \\
+    Fever Mode + Mascot 360\textdegree{} & [Isi] & [Isi] & [Isi] & [Isi] & [Isi] \\
+    Live Recording (30 FPS, 4 Mbps) & [Isi] & [Isi] & [Isi] & [Isi] & [Isi] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Tim Pengembang, Etika Digital, Privasi, dan Keterbatasan}
+% ============================================================================
+Filter ini dikerjakan selama 5 minggu (19 Nov--14 Des 2026) oleh tiga orang: Sigit Kurnia Hartawan (123140033) mengerjakan \textit{2D/3D hand tracking} (js/tracking/) \& integrasi \textit{main loop}; Bayu Brigas Novaldi (123140072) mengerjakan \textit{rhythm engine}, \textit{hold note}, \textit{effects}, \textit{mascot}, \& \textit{8-layer renderer} (js/filter/); dan Muhammad Romadhon Santoso (123140031) mengerjakan \textit{audio engine}, \textit{FFT beat analyzer} (js/audio/), \textit{recorder} (js/recorder/), perfMonitor.js, serta 7 aset audio \& \textit{beatmap}.
+
+Etika Digital, HKI, dan Privasi\\
+Kode sumber filter dan 7 file \textit{beatmap} memakai MIT License, terpisah dari hak cipta 7 rekaman lagu (\textit{All Rights Reserved}; kecuali \textit{Yamko Rambe Yamko} sebagai Ekspresi Budaya Tradisional Papua / Pasal 38 + hak terkait aransemen remix). Potongan pendek 73--85 detik dipakai murni non-komersial untuk tugas kuliah dan demo \textit{audio signal processing} sesuai UU No.~28 Tahun 2014 tentang Hak Cipta~\cite{uu28hakcipta2014} (Pasal 43 \& Pasal 44 ayat 1 huruf a), lengkap dengan atribusi artis/label, komitmen \textit{Notice \& Takedown}, serta \textit{royalty-free fallback synth} (synth.js). \textit{MediaPipe Tasks Vision} dipakai di bawah \textit{Apache License 2.0}. Dari sisi privasi, seluruh \textit{camera frame} dan koordinat tangan diproses 100\% \textit{on-device} tanpa pernah dikirim ke server, dan \textit{recording} hanya aktif ketika pengguna menekan tombol rekam secara sadar.
+
+Keterbatasan Filter\\
+Pelacakan baru mendukung satu tangan, sehingga ruangan gelap, \textit{backlight} kuat, atau latar sewarna kulit bisa membuat \textit{landmark} goyang. Selain itu, perbedaan panjang atau kelenturan jari manis dan kelingking tiap pemain terkadang butuh sedikit penyesuaian PINCH\_PRESS atau INPUT\_OFFSET, format hasil rekaman mengikuti dukungan \textit{codec} perangkat (.webm/.mp4), dan pemuatan pertama memerlukan internet untuk mengunduh model hand\_landmarker.task.
+
+% ============================================================================
+\section{Kesimpulan dan Saran}
+% ============================================================================
+Filter Pinch the Beat menyelesaikan kendala utama \textit{touchless rhythm filter} di kamera monokular lewat mekanik \textit{pinch-to-tap} 3D (\textit{pad-to-pad}, bobot $z$ adaptif, \textit{disambiguation score} berbasis \textit{curl} + \textit{closing velocity}, dan \textit{deadlock-free hysteresis}), sinkronisasi \textit{hardware audio clock} (AudioContext.currentTime), \textit{FFT beat detection} 130--400~Hz, \textit{8-layer rendering} + \textit{stage effects} ($\approx 0{,}111\text{ ms/frame}$) + \textit{360\textdegree{} mascot}, 7 \textit{beatmap} ergonomis (855 not, 0 \textit{overlap}), serta \textit{on-device live recording}. Ke depan, filter ini bisa dikembangkan ke mode dua tangan (8 \textit{lane}), \textit{offline model caching}, dan kalibrasi otomatis \textit{pinch threshold} dari beberapa sampel cubitan awal pengguna.
+
+% ============================================================================
+% DAFTAR PUSTAKA (IEEEtran + file referensi.bib)
+% ============================================================================
+{\footnotesize
+\bibliographystyle{IEEEtran}
+\bibliography{referensi}
+}
+
+\end{document}
