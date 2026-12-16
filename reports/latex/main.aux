@@ -4,83 +4,46 @@
 \providecommand\hyper@newdestlabel[2]{}
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
-\citation{lugaresi2019mediapipe}
 \citation{zhang2020mediapipehands}
 \citation{w3c2021webaudio}
-\citation{bello2005onset}
-\citation{w3c2024mediarecorder}
-\babel@aux{indonesian}{}
-\@writefile{toc}{\contentsline {section}{\numberline {1}Pendahuluan}{1}{section.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}Konsep dan Mekanisme Interaksi Filter}{1}{section.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Pemetaan Gestur 5 Jari dan Indeks Landmark MediaPipe pada Filter Pinch the Beat}}{2}{table.caption.1}\protected@file@percent }
-\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{tab:gestur}{{1}{2}{Pemetaan Gestur 5 Jari dan Indeks Landmark MediaPipe pada Filter Pinch the Beat}{table.caption.1}{}}
-\newlabel{fig:g-thumb}{{1a}{2}{\scriptsize Jempol}{figure.caption.2}{}}
-\newlabel{sub@fig:g-thumb}{{a}{2}{\scriptsize Jempol}{figure.caption.2}{}}
-\newlabel{fig:g-index}{{1b}{2}{\scriptsize Lane 1}{figure.caption.2}{}}
-\newlabel{sub@fig:g-index}{{b}{2}{\scriptsize Lane 1}{figure.caption.2}{}}
-\newlabel{fig:g-middle}{{1c}{2}{\scriptsize Lane 2}{figure.caption.2}{}}
-\newlabel{sub@fig:g-middle}{{c}{2}{\scriptsize Lane 2}{figure.caption.2}{}}
-\newlabel{fig:g-ring}{{1d}{2}{\scriptsize Lane 3}{figure.caption.2}{}}
-\newlabel{sub@fig:g-ring}{{d}{2}{\scriptsize Lane 3}{figure.caption.2}{}}
-\newlabel{fig:g-pinky}{{1e}{2}{\scriptsize Lane 4}{figure.caption.2}{}}
-\newlabel{sub@fig:g-pinky}{{e}{2}{\scriptsize Lane 4}{figure.caption.2}{}}
-\newlabel{fig:g-palm}{{1f}{2}{\scriptsize Open Palm}{figure.caption.2}{}}
-\newlabel{sub@fig:g-palm}{{f}{2}{\scriptsize Open Palm}{figure.caption.2}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Visualisasi Gestur 5 Jari (\textit  {Pinch-to-Tap} Lane 1--4) dan \textit  {Open Palm} (Start \& Fever)}}{2}{figure.caption.2}\protected@file@percent }
-\newlabel{fig:panduan5jari}{{1}{2}{Visualisasi Gestur 5 Jari (\textit {Pinch-to-Tap} Lane 1--4) dan \textit {Open Palm} (Start \& Fever)}{figure.caption.2}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {3}Arsitektur dan Pipeline Pemrosesan Filter Real-Time}{2}{section.3}\protected@file@percent }
-\citation{wicg2024rvfc}
 \citation{google2024handlandmarker}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Diagram Arsitektur dan Pipeline Pemrosesan Real-Time Filter Pinch the Beat}}{3}{figure.caption.3}\protected@file@percent }
-\newlabel{fig:arsitektur}{{2}{3}{Diagram Arsitektur dan Pipeline Pemrosesan Real-Time Filter Pinch the Beat}{figure.caption.3}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Parameter Kalibrasi Utama Filter pada js/config.js}}{3}{table.caption.4}\protected@file@percent }
-\newlabel{tab:kalibrasi}{{2}{3}{Parameter Kalibrasi Utama Filter pada js/config.js}{table.caption.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {4}Implementasi Subsistem Inti Filter}{3}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Hand Tracking dan 3D Pinch Detection (js/tracking/)}{3}{subsection.4.1}\protected@file@percent }
-\citation{bello2005onset}
-\newlabel{lst:pinch}{{1}{4}{Fusi Jarak 3D dan Disambiguation Score Jari pada js/tracking/pinchDetector.js}{lstlisting.1}{}}
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Fusi Jarak 3D dan Disambiguation Score Jari pada js/tracking/pinchDetector.js}}{4}{lstlisting.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Audio Engine, Hardware Clock Sync, dan Beat Analyzer (js/audio/)}{4}{subsection.4.2}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Diagram Alur Audio Graph (audioEngine.js) dan Cabang Beat Reactivity}}{4}{figure.caption.6}\protected@file@percent }
-\newlabel{fig:audiograph}{{3}{4}{Diagram Alur Audio Graph (audioEngine.js) dan Cabang Beat Reactivity}{figure.caption.6}{}}
-\newlabel{lst:beat}{{2}{5}{Perhitungan Energi FFT 130--400 Hz, RMS, EMA, dan Onset di js/audio/beatAnalyzer.js}{lstlisting.2}{}}
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces Perhitungan Energi FFT 130--400 Hz, RMS, EMA, dan Onset di js/audio/beatAnalyzer.js}}{5}{lstlisting.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Rhythm Engine, 8-Layer Filter Renderer, dan Live Recording (js/filter/, js/recorder/)}{5}{subsection.4.3}\protected@file@percent }
-\newlabel{lst:tile}{{3}{5}{Evaluasi Hit Window, Transisi Hold Note, dan Skor Combo/Fever di js/filter/tileEngine.js}{lstlisting.3}{}}
-\@writefile{lol}{\contentsline {lstlisting}{\numberline {3}{\ignorespaces Evaluasi Hit Window, Transisi Hold Note, dan Skor Combo/Fever di js/filter/tileEngine.js}}{5}{lstlisting.3}\protected@file@percent }
-\citation{forney1973viterbi}
-\newlabel{fig:mascot-front}{{4a}{6}{\scriptsize Pose Depan}{figure.caption.9}{}}
-\newlabel{sub@fig:mascot-front}{{a}{6}{\scriptsize Pose Depan}{figure.caption.9}{}}
-\newlabel{fig:mascot-back}{{4b}{6}{\scriptsize Pose Shield}{figure.caption.9}{}}
-\newlabel{sub@fig:mascot-back}{{b}{6}{\scriptsize Pose Shield}{figure.caption.9}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Sprite Mascot 360\textdegree {} (mascot.js)}}{6}{figure.caption.9}\protected@file@percent }
-\newlabel{fig:maskot}{{4}{6}{Sprite Mascot 360\textdegree {} (mascot.js)}{figure.caption.9}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Ringkasan Efek Interaktif Filter Pinch the Beat}}{6}{figure.caption.9}\protected@file@percent }
-\newlabel{tab:efek}{{3}{6}{Ringkasan Efek Interaktif Filter Pinch the Beat}{figure.caption.9}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Katalog Lagu, Analisis Beatmap, dan Performa Filter}{6}{section.5}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Katalog 7 Lagu dan Statistik Beatmap Filter Pinch the Beat (song1.json hingga song7.json)}}{6}{table.caption.10}\protected@file@percent }
-\newlabel{tab:katalog}{{4}{6}{Katalog 7 Lagu dan Statistik Beatmap Filter Pinch the Beat (song1.json hingga song7.json)}{table.caption.10}{}}
-\newlabel{fig:chart-taphold}{{5a}{6}{Proporsi Tap Note vs.\ Hold Note per Lagu (S1--S7)}{figure.caption.11}{}}
-\newlabel{sub@fig:chart-taphold}{{a}{6}{Proporsi Tap Note vs.\ Hold Note per Lagu (S1--S7)}{figure.caption.11}{}}
-\newlabel{fig:chart-lanes}{{5b}{6}{Distribusi Ergonomi 4 Lane Jari}{figure.caption.11}{}}
-\newlabel{sub@fig:chart-lanes}{{b}{6}{Distribusi Ergonomi 4 Lane Jari}{figure.caption.11}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Analisis Kuantitatif 855 Not pada 7 Beatmap Filter Pinch the Beat}}{6}{figure.caption.11}\protected@file@percent }
-\newlabel{fig:beatmap-chart}{{5}{6}{Analisis Kuantitatif 855 Not pada 7 Beatmap Filter Pinch the Beat}{figure.caption.11}{}}
-\citation{uu28hakcipta2014}
+\babel@aux{indonesian}{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Deskripsi Proyek}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Tujuan Proyek}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Alat dan Bahasa Pemrograman}{1}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Bahasa Pemrograman / Tools}{1}{subsection.3.1}\protected@file@percent }
+\citation{w3c2021webaudio}
+\citation{w3c2024mediarecorder}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Library dan Web API}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Metode dan Algoritma}{2}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.3.1}Alur Kerja}{2}{subsubsection.3.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.3.2}Deteksi Gestur Tangan dan Mekanisme Filter}{2}{subsubsection.3.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Panduan gestur 5 jari (\textit  {Pinch-to-Tap} Jalur 1--4) dan telapak terbuka (\textit  {Open Palm})}}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:panduan5jari}{{1}{3}{Panduan gestur 5 jari (\textit {Pinch-to-Tap} Jalur 1--4) dan telapak terbuka (\textit {Open Palm})}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Implementasi}{3}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Menjalankan Aplikasi}{3}{subsection.4.1}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Perintah menjalankan server lokal}}{3}{lstlisting.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Konfigurasi Sistem (\texttt  {config.js})}{3}{subsection.4.2}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {2}{\ignorespaces Pengaturan lagu dan parameter deteksi/permainan pada js/config.js}}{3}{lstlisting.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Pelacakan Tangan dan Gestur (\texttt  {js/tracking/})}{3}{subsection.4.3}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {3}{\ignorespaces Pelacakan landmark, jarak cubitan relatif, dan deteksi telapak terbuka}}{3}{lstlisting.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Audio \& \textit  {Beat Pulse} (\texttt  {audioEngine.js}, \texttt  {beatAnalyzer.js})}{4}{subsection.4.4}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {4}{\ignorespaces Jam waktu audio, efek echo Fever, dan deteksi energi ketukan}}{4}{lstlisting.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Permainan, Visual Filter, dan Efek Panggung (\texttt  {js/filter/})}{4}{subsection.4.5}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {5}{\ignorespaces Evaluasi input, aktivasi Fever + Shield, dan efek panggung kepala hewan}}{4}{lstlisting.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.6}Main Loop \& Perekaman (\texttt  {main.js}, \texttt  {recorder.js})}{4}{subsection.4.6}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {6}{\ignorespaces Siklus utama permainan dan perekaman video bersuara}}{4}{lstlisting.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.7}Struktur Folder Proyek}{4}{subsection.4.7}\protected@file@percent }
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {7}{\ignorespaces Susunan berkas utama proyek Pinch the Beat}}{4}{lstlisting.7}\protected@file@percent }
 \bibstyle{IEEEtran}
 \bibdata{referensi}
-\bibcite{lugaresi2019mediapipe}{1}
-\bibcite{zhang2020mediapipehands}{2}
-\bibcite{w3c2021webaudio}{3}
-\bibcite{bello2005onset}{4}
-\bibcite{w3c2024mediarecorder}{5}
-\bibcite{wicg2024rvfc}{6}
-\bibcite{google2024handlandmarker}{7}
-\bibcite{forney1973viterbi}{8}
-\bibcite{uu28hakcipta2014}{9}
-\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Format Evaluasi Performa Filter dari PerfMonitor (Layar RESULT)}}{7}{table.caption.12}\protected@file@percent }
-\newlabel{tab:benchmark}{{5}{7}{Format Evaluasi Performa Filter dari PerfMonitor (Layar RESULT)}{table.caption.12}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {6}Tim Pengembang, Etika Digital, Privasi, dan Keterbatasan}{7}{section.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {7}Kesimpulan dan Saran}{7}{section.7}\protected@file@percent }
-\gdef \@abspage@last{7}
+\bibcite{zhang2020mediapipehands}{1}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Hasil}{5}{section.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Tampilan utama dan mekanisme bermain pada filter \textit  {Pinch the Beat}}}{5}{figure.caption.2}\protected@file@percent }
+\newlabel{fig:hasil}{{2}{5}{Tampilan utama dan mekanisme bermain pada filter \textit {Pinch the Beat}}{figure.caption.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Kesimpulan}{5}{section.6}\protected@file@percent }
+\bibcite{w3c2021webaudio}{2}
+\bibcite{google2024handlandmarker}{3}
+\bibcite{w3c2024mediarecorder}{4}
+\gdef \@abspage@last{6}
