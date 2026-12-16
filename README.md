@@ -1,163 +1,197 @@
 # Pinch the Beat
 
-**Pinch the Beat** adalah filter interaktif berbasis web berbentuk game ritme 4 jalur (*Piano Tiles* tanpa sentuhan) yang berjalan 100% di browser. Kamera membaca 21 titik landmark tangan (*MediaPipe Hand Landmarker* 2D & 3D) secara *real-time*; pemain cukup menjepit ibu jari dengan telunjuk, jari tengah, jari manis, atau kelingking untuk menekan dan menahan tuts yang jatuh mengikuti ketukan serta lirik lagu.
+**Pinch the Beat** adalah filter kamera interaktif berbentuk game ritme 4 jalur yang dimainkan tanpa menyentuh layar. Webcam membaca 21 titik *landmark* tangan lewat MediaPipe Hand Landmarker, lalu pemain menjepit (*pinch*) ibu jari dengan telunjuk, jari tengah, jari manis, atau kelingking untuk menekan dan menahan tuts yang jatuh mengikuti lagu. Semua proses berjalan di browser.
 
-> **Mata Kuliah:** Sistem Teknologi Multimedia (`IF25-40305`) — Institut Teknologi Sumatera (ITERA)  
-> **Coba Aplikasi:** https://sigitkurnia05.github.io/Tubes-Sistem-Teknologi-Multimedia/  
-> **Teknologi Inti:** HTML5 · CSS3 · JavaScript ES Modules (tanpa *build step*) · MediaPipe Tasks Vision · Web Audio API · Canvas 2D · MediaRecorder API
+> **Mata kuliah:** Sistem Teknologi Multimedia (`IF25-40305`), Institut Teknologi Sumatera (ITERA)  
+> **Aplikasi:** https://sigitkurnia05.github.io/Tubes-Sistem-Teknologi-Multimedia/  
+> **Video demo:** https://youtu.be/KA0XNpBVXcA  
+> **Teknologi:** HTML5, CSS3, JavaScript ES Modules (tanpa *build step*), MediaPipe Tasks Vision, Web Audio API, Canvas 2D, MediaRecorder API, `localStorage`
 
 ---
 
 ## Daftar Isi
 
-- [Fitur & Mekanisme Utama](#fitur--mekanisme-utama)
-- [Katalog Lagu & Beatmap (7 Lagu)](#katalog-lagu--beatmap-7-lagu)
+- [Fitur](#fitur)
+- [Katalog Lagu & Beatmap](#katalog-lagu--beatmap)
 - [Cara Bermain & Pintasan Keyboard](#cara-bermain--pintasan-keyboard)
-- [Arsitektur Sistem & Pipeline Teknis](#arsitektur-sistem--pipeline-teknis)
+- [Arsitektur & Pipeline](#arsitektur--pipeline)
 - [Menjalankan Secara Lokal](#menjalankan-secara-lokal)
+- [Hasil Pengujian](#hasil-pengujian)
 - [Struktur Proyek](#struktur-proyek)
 - [Tim & Pembagian Modul](#tim--pembagian-modul)
+- [Penggunaan AI](#penggunaan-ai)
 - [Logbook Mingguan](#logbook-mingguan)
-- [Etika Digital, Hak Cipta & Lisensi Aset](#etika-digital-hak-cipta--lisensi-aset)
+- [Sumber Pihak Ketiga & Lisensi](#sumber-pihak-ketiga--lisensi)
 - [Privasi & Keterbatasan](#privasi--keterbatasan)
 
 ---
 
-## Fitur & Mekanisme Utama
+## Fitur
 
-### 1. Pemisahan Halaman Beranda Parallax & Arena 60 FPS
-- **Beranda Interaktif (`index.html`)**: Menampilkan *hero parallax* konser terpusat dengan lapisan not melodi PNG simetris, galeri *scroll* horizontal interaktif **Panduan 5 Jari 3D**, serta etalase katalog 7 lagu terpusat.
-- **Arena Filter Terpisah (`play.html`)**: Halaman permainan kamera dipisahkan dari efek *parallax* beranda agar GPU dan CPU fokus penuh mencapai target **60 FPS**. Lobi arena menampilkan latar konser, PNG melodi, chip jalur neon, dan indikator *equalizer* aktif yang otomatis dinonaktifkan (`display: none` + `body.is-live`) tepat saat kamera mulai berjalan sehingga beban dekorasi selama permainan bernilai **0 ms**.
+### Dua halaman: beranda dan arena
+- **Beranda (`index.html`)**: halaman *parallax* berisi panduan gestur 5 jari (galeri *scroll* horizontal) dan daftar 7 lagu. Setiap kartu lagu langsung membuka arena dengan lagu tersebut.
+- **Arena (`play.html`)**: halaman filter kamera. Dipisah dari beranda supaya efek *parallax* tidak ikut membebani saat bermain. Dekorasi lobi dimatikan otomatis (`body.is-live`) begitu kamera berjalan.
 
-### 2. Kontrol *Pinch-to-Tap* 4 Jalur & Gestur Telapak Terbuka (`✋`)
+### Kontrol gestur
 
-| Gestur / Jari | Landmark MediaPipe | Jalur | Warna Jalur | Fungsi Utama |
+| Gestur | Landmark | Jalur | Warna | Fungsi |
 | --- | --- | --- | --- | --- |
-| **Ibu Jari** (*Anchor*) | `LM 4` (`THUMB_TIP`) | — | Kuning (`#ffd43b`) | Titik kontak utama untuk menjepit jari jalur 1–4 |
-| **Ibu Jari + Telunjuk** | `LM 4` + `LM 8` | Jalur 1 | Merah Muda (`#ff4d6d`) | Menekan & menahan tuts Jalur 1 |
-| **Ibu Jari + Jari Tengah** | `LM 4` + `LM 12` | Jalur 2 | Biru (`#4dabf7`) | Menekan & menahan tuts Jalur 2 |
-| **Ibu Jari + Jari Manis** | `LM 4` + `LM 16` | Jalur 3 | Hijau (`#51cf66`) | Menekan & menahan tuts Jalur 3 |
-| **Ibu Jari + Kelingking** | `LM 4` + `LM 20` | Jalur 4 | Ungu (`#b197fc`) | Menekan & menahan tuts Jalur 4 |
-| **Telapak Terbuka (5 Jari)** | 4 jari lurus (`0,2` dtk) | Global | Emas (`#ffd43b`) | Mulai lagu, aktifkan **Fever Mode ×2 + Shield**, atau main lagi |
+| Ibu jari (titik acuan) | `4` (`THUMB_TIP`) | — | Kuning `#ffd43b` | Dipertemukan dengan jari lain untuk menjepit |
+| Ibu jari + telunjuk | `4` + `8` | 1 | Merah muda `#ff4d6d` | Tekan / tahan tuts jalur 1 |
+| Ibu jari + jari tengah | `4` + `12` | 2 | Biru `#4dabf7` | Tekan / tahan tuts jalur 2 |
+| Ibu jari + jari manis | `4` + `16` | 3 | Hijau `#51cf66` | Tekan / tahan tuts jalur 3 |
+| Ibu jari + kelingking | `4` + `20` | 4 | Ungu `#b197fc` | Tekan / tahan tuts jalur 4 |
+| Telapak terbuka ✋ | 4 jari lurus, tahan `0,2` dtk | — | Emas | Mulai lagu, aktifkan Fever + Shield, atau main lagi |
 
-### 3. Tuts Bergaya *Piano Tiles* & *Hold Note* (`duration`)
-- Mendukung not pendek (*tap*) maupun not panjang (*hold note*) yang mengikuti nada vokal dan ketukan instrumen.
-- Menahan jepitan hingga ekor *hold note* selesai memberikan bonus skor tambahan (`+50% SCORE_PERFECT × multiplier Fever`).
-- **Aturan Ergonomi 1 Tangan**: Tidak ada not lain di jalur mana pun yang menumpang selama *hold note* aktif (`next.time >= prev.holdEnd + jeda lepas`), sehingga pemain tidak pernah dipaksa menjepit dua jari sekaligus.
+Deteksi jepitan tidak hanya membandingkan dua titik ujung jari. `pinchDetector.js` memakai **19 dari 21 landmark** (indeks `0` dan `3–20`):
+- jarak antarbantalan jari (*pad-to-pad*) dari segmen ibu jari `4→3` ke segmen ujung jari `TIP→DIP` (`7, 11, 15, 19`);
+- dinormalisasi dengan ukuran telapak (`WRIST 0` dan `MCP 5, 9, 13, 17`) agar tidak terpengaruh jarak tangan ke kamera;
+- digabung dengan `worldLandmarks` 3D, dengan bobot sumbu Z yang menyesuaikan sudut telapak;
+- ditambah kelengkungan jari (*curl*, lewat `PIP 6, 10, 14, 18`), *closest-finger lock*, dan *hysteresis* adaptif.
 
-### 4. Efek Interaktif & Perekaman
+Hanya titik pangkal ibu jari (`1, 2`) yang tidak dipakai dalam perhitungan; keduanya tetap digambar di kerangka tangan.
+
+### Tuts dan penilaian
+- Ada tuts tekan (*tap*) dan tuts tahan (*hold note*, kolom `duration` di beatmap). Menahan sampai ekor habis memberi bonus `+150` (`+300` saat Fever). Lepas singkat di bawah `90 ms` (`HOLD_RELEASE_GRACE_SEC`) masih ditoleransi agar *jitter* kamera tidak memutus *hold*.
+- Penilaian: `PERFECT` ≤ `120 ms` (300 poin), `GOOD` ≤ `220 ms` (100 poin), sisanya `MISS`. Bonus combo sampai `+50%`, dikali `×2` saat Fever.
+- *Grade* akhir: S ≥ 93%, A ≥ 80%, B ≥ 65%, C di bawahnya. Rekor terbaik tiap lagu disimpan di `localStorage`.
+- Beatmap disusun supaya tidak ada tuts lain selama *hold note* berjalan, jadi pemain tidak pernah dipaksa menjepit dua jari sekaligus.
+
+### Efek
 
 | Efek | Jenis | Pemicu |
 | --- | --- | --- |
-| **Pinch Spark & Popup** | Visual berbasis landmark tangan | Jepitan (*pinch*) tepat waktu (`PERFECT` ±120 ms / `GOOD` ±220 ms) dan bonus selesai tahan *hold note* |
-| **Beat Pulse** | Visual berbasis audio (FFT `130–400 Hz` + RMS + EMA) | Otomatis mengikuti energi bass dan ketukan musik (*vignette*, cincin, dan sekat jalur) |
-| **Efek Panggung (`stage.js`)** | Visual reaktif ringan (`~0,111 ms/frame`) | Lampu sorot mengikuti jari, simfoni partikel bertingkat sesuai combo, sapuan cahaya bass, hujan partikel Fever, serta maskot hewan prosedural |
-| **Maskot Joget 360° & Mode Hype** | Visual *reward* berbasis *streak combo* & BPM | Aktif otomatis saat mencapai **10× combo tanpa miss**: sepasang maskot kucing berputar 360° sinkron BPM disertai jalur & tuts menyala penuh warna |
-| **Fever Mode & Perisai Shockwave** | Visual + audio (*feedback delay / echo* sinkron BPM) + proteksi *streak* | Telapak terbuka `0,2` dtk saat *gauge* penuh: skor ×2 selama `8` dtk, gema musik bersih (`feedback 0,20`, `wet 0,25`), plus **perisai `0,75` dtk** yang menyapu not menjadi `PERFECT` agar combo tidak putus saat membuka tangan |
-| **Miss Shake** | Visual | Tuts terlewat melewati batas *hit-window* (`> 0,22` dtk) |
-| **Rekam Video Bersuara** | MediaRecorder (`canvas.captureStream` + Web Audio) | Tombol **⏺ Rekam** (`R`) menyimpan rekaman video + suara langsung ke perangkat (`.webm` / `.mp4`) |
+| Pinch Spark & popup | Visual dari posisi landmark | Jepitan tepat waktu dan bonus *hold* selesai |
+| Beat Pulse | Visual reaktif audio (FFT `130–400 Hz` + RMS + EMA) | Energi musik: *vignette*, cincin, garis jalur, dan *zoom* kamera |
+| Efek panggung (`stage.js`) | Visual | Lampu sorot ke jari yang menjepit, partikel bertingkat sesuai combo, dan 5 kepala hewan (rubah, kucing, katak, burung, kelinci) yang muncul di combo 10/25/50 dan setiap kelipatan 10 |
+| Maskot kucing 360° (`mascot.js`) | Visual *reward* | Combo 10× tanpa miss: sepasang maskot berputar *pseudo-3D* mengikuti BPM, jalur berwarna pelangi |
+| Fever + Shield | Visual + audio (*echo* pada BGM) | Telapak terbuka saat *gauge* penuh: skor ×2 selama 8 detik, *echo* (`feedback 0,20`, `wet 0,25`), dan perisai `0,75` dtk yang menjadikan tuts `PERFECT` agar combo tidak putus |
+| Miss shake | Visual | Tuts terlewat lebih dari `0,22` dtk |
+| Rekam video | MediaRecorder (`canvas.captureStream` + audio) | Tombol **⏺ Rekam** atau `R`, hasil diunduh sebagai `.webm`/`.mp4` |
 
 ---
 
-## Katalog Lagu & Beatmap (7 Lagu)
+## Katalog Lagu & Beatmap
 
-Pemain dapat memilih lagu langsung dari beranda (`index.html`), layar lobi arena (`play.html`), maupun menggantinya kapan saja lewat *dropdown* *toolbar* tanpa memuat ulang halaman. Jeda *echo* Fever (`setEchoDelay`) dan penyeimbang volume (`setBgmGain`) otomatis menyesuaikan lagu aktif.
+Lagu bisa dipilih dari beranda, dari lobi arena, atau diganti lewat *dropdown* di *toolbar* tanpa memuat ulang halaman. Jeda *echo* Fever (`setEchoDelay`) dan penguat volume (`setBgmGain`) ikut menyesuaikan lagu yang aktif.
 
-| # | Judul Lagu | Artis | BPM | Durasi | Format Audio | Beatmap | Jumlah Not | *Hold Note* | Echo Fever | Karakter Beatmap |
+| # | Judul | Artis | BPM | Durasi | Ukuran | Beatmap | Not | *Hold* | Echo Fever | Catatan |
 | :---: | --- | --- | :---: | :---: | :---: | --- | :---: | :---: | :---: | --- |
-| 1 | **River Flows in You** | Yiruma | `79,5` | `~73 dtk` | `.wav` (`12,3 MB`) | `song1.json` | `84` | `17` | `0,377 dtk` | Melodi piano lembut, not tahan ekspresif, & penyeimbang *loudness* (`gain: 2.5`, bebas *clipping*) |
-| 2 | **Hindia (Everything U Are)** | Hindia | `105` | `73 dtk` | `.wav` (`12,3 MB`) | `song2.json` | `106` | `17` | `0,286 dtk` | *Groove* pop-indie bervariasi dengan frasa tahan vokal/melodi |
-| 3 | **Safe and Sound** | Capital Cities | `118` | `73 dtk` | `.wav` (`12,3 MB`) | `song3.json` | `118` | `19` | `0,254 dtk` | *Synth-pop* energik dengan *hold* vokal & pola jalur seimbang |
-| 4 | **Shut Up and Dance** | WALK THE MOON | `128` | `82 dtk` | `.wav` (`13,8 MB`) | `song4.json` | `142` | `21` | `0,234 dtk` | *Pop-rock* cepat dengan transisi *hold* aktif sebelum *fade-out* |
-| 5 | **Yamko Rambe Yamko** | Tradisional Papua (EDM Remix) | `124` | `85 dtk` | `.wav` (`14,3 MB`) | `song5.json` | `146` | `21` | `0,242 dtk` | Aransemen EDM ritmis yang mengisi penuh jeda *drop* & *intro* |
-| 6 | **inshallah** | bbno$ | `126` | `76 dtk` | `.wav` (`12,8 MB`) | `song6.json` | `133` | `19` | `0,238 dtk` | *Half-time groove* bervariasi dengan *hold* pada aksen frasa |
-| 7 | **what does the fox say** | Ylvis | `128` | `75 dtk` | `.wav` (`12,6 MB`) | `song7.json` | `126` | `21` | `0,234 dtk` | *Electropop* cepat dengan *hold* *intro* & pola jari anti-kusut |
+| 1 | River Flows in You | Yiruma | `79,5` | `~73 dtk` | `12,3 MB` | `song1.json` | 84 | 17 | `0,377 dtk` | Piano lembut, `gain: 2.5` tanpa *clipping* |
+| 2 | Hindia (Everything U Are) | Hindia | `105` | `73 dtk` | `12,3 MB` | `song2.json` | 106 | 17 | `0,286 dtk` | Pop-indie dengan *hold* pada frasa vokal |
+| 3 | Safe and Sound | Capital Cities | `118` | `73 dtk` | `12,3 MB` | `song3.json` | 118 | 19 | `0,254 dtk` | *Synth-pop*, pola jalur seimbang |
+| 4 | Shut Up and Dance | WALK THE MOON | `128` | `82 dtk` | `13,8 MB` | `song4.json` | 142 | 21 | `0,234 dtk` | *Pop-rock* cepat, berakhir *fade-out* |
+| 5 | Yamko Rambe Yamko | Lagu daerah Papua (remix EDM) | `124` | `85 dtk` | `14,3 MB` | `song5.json` | 146 | 21 | `0,242 dtk` | Aransemen EDM, *fade-in* & *fade-out* |
+| 6 | inshallah | bbno$ | `126` | `76 dtk` | `12,8 MB` | `song6.json` | 133 | 19 | `0,238 dtk` | *Half-time groove*, *hold* di aksen frasa |
+| 7 | what does the fox say | Ylvis | `128` | `75 dtk` | `12,6 MB` | `song7.json` | 126 | 21 | `0,234 dtk` | *Electropop* cepat |
+
+Semua audio berformat `.wav` 44,1 kHz stereo dan disimpan di `pinch-the-beat/assets/audio/`.
 
 ---
 
 ## Cara Bermain & Pintasan Keyboard
 
-1. Buka aplikasi di **Google Chrome** atau **Microsoft Edge**, pelajari panduan 5 jari di beranda, lalu klik kartu lagu atau tombol **Mulai Bermain** untuk masuk ke arena (`play.html`).
-2. Di arena, pilih salah satu dari 7 lagu lalu klik **Mulai Kamera** dan izinkan akses kamera.
-3. Posisikan satu tangan menghadap kamera pada jarak `40–80 cm` dengan pencahayaan yang cukup terang dan latar belakang yang kontras dengan warna kulit.
-4. Tahan **telapak tangan terbuka (`✋`)** selama `0,2` detik (atau tekan `Spasi`) untuk memulai hitung mundur 3 detik.
-5. Jepit ibu jari dengan jari sesuai jalur saat tuts menyentuh garis hit bawah; tahan jepitan pada tuts panjang hingga garis ekornya selesai.
-6. Saat *gauge* **Fever** penuh, buka telapak tangan (`✋`) untuk memicu skor ×2 dan perisai *Shockwave*.
-7. Klik **⏺ Rekam** (atau tekan `R`) untuk merekam aksi permainan beserta audio, lalu klik lagi untuk berhenti dan mengunduh file video.
+1. Buka aplikasi di Google Chrome atau Microsoft Edge. Lihat panduan 5 jari di beranda, lalu pilih lagu atau klik **Mulai Bermain**.
+2. Di arena, pilih lagu, klik **Mulai Kamera**, dan izinkan akses kamera.
+3. Arahkan satu tangan ke kamera dari jarak `40–80 cm`, dengan cahaya dari depan yang cukup terang.
+4. Buka telapak tangan ✋ selama `0,2` detik (atau tekan `Spasi`) untuk memulai hitung mundur 3 detik.
+5. Jepit ibu jari dengan jari jalur yang sesuai saat tuts menyentuh garis hit. Untuk tuts panjang, tahan jepitan sampai ekornya habis.
+6. Saat *gauge* Fever penuh, buka telapak lagi untuk mengaktifkan skor ×2 dan perisai.
+7. Klik **⏺ Rekam** (atau `R`) untuk merekam permainan beserta suaranya, klik sekali lagi untuk berhenti dan mengunduh.
 
 | Tombol | Fungsi |
 | :---: | --- |
-| `Spasi` | Mulai permainan / aktifkan **Fever Mode** saat *gauge* penuh |
-| `P` | Jeda / lanjutkan permainan (plus *auto-pause* saat pindah tab) |
-| `Enter` | Mulai ulang lagu dari awal (**↻ Mulai Ulang**) |
-| `Esc` | Kembali ke layar awal arena (**⌂ Menu**) |
-| `R` | Mulai / hentikan perekaman video + audio |
-| `D` | Tampilkan / sembunyikan panel debug (`d_norm` 3D, *curl*, status *lock*, offset) |
-| `[` / `]` | Kalibrasi `INPUT_OFFSET` secara langsung (`−10 ms` / `+10 ms`) |
+| `Spasi` | Sama seperti telapak terbuka: mulai, aktifkan Fever, atau main lagi |
+| `P` | Jeda / lanjut (otomatis jeda saat pindah tab) |
+| `Enter` | Mulai lagu dari awal |
+| `Esc` | Kembali ke layar awal arena |
+| `R` | Mulai / hentikan rekaman |
+| `D` | Tampilkan / sembunyikan panel debug (`d_norm`, *curl*, status *lock*, offset) |
+| `[` / `]` | Geser `INPUT_OFFSET` `−10 ms` / `+10 ms` |
 
 ---
 
-## Arsitektur Sistem & Pipeline Teknis
+## Arsitektur & Pipeline
 
-Seluruh pemrosesan visi komputer, audio, rendering, dan perekaman dijalankan **100% di sisi klien (*browser*)** agar latensi rendah dan data kamera tidak pernah meninggalkan perangkat pengguna.
+Kamera, deteksi tangan, audio, render, dan perekaman semuanya diproses di browser pengguna. Tidak ada data yang dikirim ke server.
 
 ```text
-Beranda Parallax (index.html + js/parallax.js) ──► klik lagu / Mulai Bermain ──► Arena 60 FPS (play.html)
-                                                                                        │
-Webcam ─► <video> (requestVideoFrameCallback) ─► MediaPipe Hand Landmarker (21 landmark 2D & 3D world)
-                                                            │
-                        ┌───────────────────────────────────┴───────────────────────────────────┐
-                        ▼                                                                       ▼
-         PinchDetector 3D (js/tracking/pinchDetector.js)                        PalmGestureDetector
-         • Fusi jarak 3D (worldLandmarks + landmarks.z)                         (4 jari lurus, tahan 0,2 dtk)
-         • Jarak titik ke bantalan distal (TIP → 35% DIP)                                       │
-         • Skor 3D + curl + kecepatan menutup                                                   │ start / Fever
-         • Hysteresis adaptif + smart suppression + 1-frame confirm                             │
-                        │ event pinch & status hold                                             │
-                        ▼                                                                       ▼
+Beranda (index.html + js/parallax.js) ──► pilih lagu ──► Arena (play.html + js/main.js)
+                                                                │
+Webcam ─► <video> (requestVideoFrameCallback) ─► MediaPipe Hand Landmarker (21 landmark 2D+Z & worldLandmarks 3D)
+                                                                │
+                      ┌─────────────────────────────────────────┴──────────────────────────┐
+                      ▼                                                                    ▼
+      PinchDetector (pinchDetector.js)                                     PalmGestureDetector
+      • jarak pad-to-pad ibu jari ↔ TIP–DIP / ukuran telapak               (4 jari lurus, ibu jari menjauh,
+      • fusi worldLandmarks 3D, bobot Z adaptif, curl jari                  tahan 0,2 dtk)
+      • closest-finger lock + hysteresis adaptif, trigger langsung                 │ mulai / Fever
+                      │ event jepit & status tahan                                 │
+                      ▼                                                            ▼
 AudioContext.currentTime ─► songTime ─► TileEngine (hit-window, hold note, skor, combo, Fever & Shield)
-BGM (7 lagu .wav, setBgmGain) ─► AnalyserNode ─► BeatAnalyzer (FFT 130–400 Hz + RMS + EMA) ───────┐
-                        │                                                                         │
-                        ▼                                                                         ▼
-          Stage + EffectSystem + OverlayRenderer (Canvas 2D 8 layer, tanpa shadowBlur) ◄──────────┘
-                        │
-          canvas.captureStream(30) + MediaStreamDestination ─► MediaRecorder ─► .webm / .mp4
+BGM (.wav) ─► AnalyserNode ─► BeatAnalyzer (130–400 Hz + RMS + EMA) ─────────────────────────────┐
+                      │                                                                           │
+                      ▼                                                                           ▼
+        OverlayRenderer + EffectSystem + Stage (+ MascotAnimator) di Canvas 2D ◄──────────────────┘
+                      │
+        canvas.captureStream(30) + MediaStreamDestination ─► MediaRecorder ─► .webm / .mp4
 ```
 
-### Keputusan Desain Teknis Utama
-- **Mengapa *Pinch-to-Tap* 3D?** Kamera monokular biasa kurang akurat mendeteksi ketukan udara (*air-tap*) ke arah kamera. Mengukur jarak 3D ibu jari ke bantalan distal jari (`TIP → 35% DIP`) yang dinormalisasi terhadap ukuran telapak tangan (`robustPalmSize3D`) membuat deteksi tahan skala (*scale-invariant*) dan tahan kemiringan tangan (*anti-foreshortening*).
-- **Solusi Anti-Tertukar Jari Tengah ↔ Manis**: Fusi `worldLandmarks` 3D, skor pemenang berbasis jarak absolut + *curl* + kecepatan menutup, *hysteresis* adaptif, *smart suppression*, dan konfirmasi ambiguitas maksimal 1 frame mencegah jari manis dan jari tengah saling tertukar atau gagal terdeteksi (*miss*) saat ketukan cepat.
-- **Sinkronisasi Berbasis Jam Audio**: Posisi vertikal tuts selalu dihitung dari `AudioContext.currentTime` (dikoreksi `outputLatency` dan `INPUT_OFFSET`), bukan jumlah frame, sehingga tuts tidak pernah melenceng dari musik meskipun FPS kamera berfluktuasi.
-- **Optimasi 60 FPS**: Pemisahan arena ke `play.html`, pembatasan kanvas maksimal `1280×720`, *cache* vignette offscreen di `overlayRenderer.js`, penghapusan `shadowBlur` per tuts, dan penonaktifan otomatis seluruh animasi lobi (`body.is-live`) saat kamera aktif.
+### Keputusan desain
+- **Kenapa *pinch*, bukan *air-tap*?** Kamera tunggal sulit mengukur gerakan maju ke arah kamera. Jarak ibu jari ke bantalan jari jauh lebih stabil, apalagi setelah dibagi ukuran telapak (`robustPalmSize3DNorm` / `robustPalmSize3D`) sehingga tidak bergantung pada jarak dan kemiringan tangan.
+- **Jari tengah dan manis tidak tertukar.** Masalah ini muncul di awal pengujian. Solusinya: skor gabungan (jarak *pad-to-pad*, jarak ujung 2D, *curl*, dan kecepatan menutup), *closest-finger lock*, *hysteresis* adaptif, dan pemulihan *suppression* yang tidak bisa *deadlock*. Tidak ada lagi jeda konfirmasi; jepitan langsung terpicu di frame pertama.
+- **Waktu mengikuti jam audio.** Posisi tuts dihitung dari `AudioContext.currentTime` (dikurangi `outputLatency`), bukan dari jumlah frame. Jadi meskipun FPS turun, tuts tetap sinkron dengan lagu. Keterlambatan kamera dikompensasi `INPUT_OFFSET`.
+- **Menjaga FPS.** Arena dipisah dari beranda, kanvas dibatasi `1280×720`, *vignette* di-*cache* di kanvas *offscreen*, tidak memakai `shadowBlur` per tuts, dan interval deteksi menyesuaikan beban (`minDetectInterval` di `main.js`).
 
 ---
 
 ## Menjalankan Secara Lokal
 
-Tidak diperlukan proses *build* atau *bundler*. Jalankan server statis dari folder `pinch-the-beat/` (izin kamera di browser memerlukan `localhost` atau `HTTPS`):
+Tidak perlu *build*. Jalankan server statis dari folder `pinch-the-beat/` (akses kamera butuh `localhost` atau HTTPS):
 
 ```bash
 cd pinch-the-beat
-npm start
-# atau dengan Python:
+npm start                    # http-server di port 8080
+# atau
 python -m http.server 8080
 ```
 
-- **Beranda Parallax:** `http://localhost:8080/`
-- **Arena Permainan Langsung:** `http://localhost:8080/play.html`
-- **Alat Pembuat Beatmap:** `http://localhost:8080/tools/tap-to-record.html`
+- Beranda: `http://localhost:8080/`
+- Arena: `http://localhost:8080/play.html`
+- Alat pembuat beatmap: `http://localhost:8080/tools/tap-to-record.html`
 
-> Koneksi internet dibutuhkan saat pertama kali membuka arena untuk memuat runtime WASM & model `hand_landmarker.task` dari CDN MediaPipe.
+Saat pertama kali membuka arena, browser perlu internet untuk mengunduh runtime WASM dan model `hand_landmarker.task` dari CDN MediaPipe.
 
-### Parameter Kalibrasi Utama ([js/config.js](pinch-the-beat/js/config.js))
+### Parameter utama ([js/config.js](pinch-the-beat/js/config.js))
 
-| Konstanta | Nilai Bawaan | Keterangan |
+| Konstanta | Nilai | Keterangan |
 | --- | --- | --- |
-| `PINCH_PRESS` | `[0.31, 0.35, 0.36, 0.37]` | Ambang jepitan `d_norm` pad-to-pad per jari `[Telunjuk, Tengah, Manis, Kelingking]` |
-| `PINCH_RELEASE_GAP` | `0.07` | Celah pelepasan (*hysteresis*) maksimum untuk mencegah *double-tap* |
-| `HIT_WINDOW_PERFECT` / `GOOD` | `0.12` dtk / `0.22` dtk | Toleransi ketepatan waktu tekan terhadap garis hit |
-| `INPUT_OFFSET` | `0.08` dtk (`80 ms`) | Kompensasi latensi kamera + deteksi (bisa digeser lewat `[` dan `]`) |
-| `LOOKAHEAD_SEC` | `1.8` dtk | Durasi tuts terlihat jatuh dari atas layar hingga garis hit |
+| `PINCH_PRESS` | `[0.31, 0.35, 0.36, 0.37]` | Ambang jepit `d_norm` per jari (telunjuk, tengah, manis, kelingking) |
+| `PINCH_RELEASE_GAP` | `0.07` | Selisih maksimum ambang lepas terhadap ambang tekan (*hysteresis*) |
+| `PALM_HOLD_SEC` | `0.2` dtk | Lama telapak terbuka ditahan |
+| `HIT_WINDOW_PERFECT` / `GOOD` | `0.12` / `0.22` dtk | Batas waktu penilaian |
+| `INPUT_OFFSET` | `0.08` dtk | Kompensasi latensi kamera + deteksi, bisa digeser dengan `[` `]` |
+| `HOLD_RELEASE_GRACE_SEC` | `0.09` dtk | Toleransi lepas singkat saat menahan *hold note* |
+| `FEVER_DURATION_SEC` / `FEVER_SHIELD_SEC` | `8` / `0.75` dtk | Lama Fever dan lama perisai |
+| `MASCOT_COMBO_THRESHOLD` | `10` | Combo tanpa miss untuk memunculkan maskot |
+| `LOOKAHEAD_SEC` | `1.8` dtk | Lama tuts terlihat sebelum mencapai garis hit |
+
+---
+
+## Hasil Pengujian
+
+Pengujian satu sesi penuh lagu **inshallah** (126 BPM) di perangkat uji tim, angka diambil dari layar hasil dan `perfMonitor.js`:
+
+| Metrik | Hasil |
+| --- | --- |
+| Skor / *Grade* | `45.921` / **A** (rekor tertinggi lagu ini `46.919`) |
+| Akurasi / *max combo* | `82,0%` / `62` |
+| PERFECT / GOOD / MISS | `91` / `36` / `6` |
+| FPS rata-rata / p5 | `25,1` / `15,0` |
+| Latensi rata-rata / p95 | `68 ms` / `85 ms` |
+| Latensi jepitan rata-rata | `66 ms` |
+
+FPS turun saat banyak partikel muncul bersamaan dengan deteksi tangan, tetapi penilaian tetap akurat karena mengikuti jam audio. Kendala lain: cahaya redup atau *backlight* mengganggu pelacakan, dan jari manis serta kelingking sulit digerakkan terpisah pada tempo cepat (124–128 BPM). Pembahasan lengkap ada di laporan (`reports/latex/main.pdf`).
 
 ---
 
@@ -165,42 +199,62 @@ python -m http.server 8080
 
 ```text
 Tubes-Sistem-Teknologi-Multimedia/
-├── LICENSE                                  # Lisensi MIT (berlaku khusus untuk kode sumber proyek)
-├── README.md                                # Dokumentasi utama, logbook, & etika digital/lisensi
-├── .github/workflows/deploy-pages.yml       # CI/CD deployment otomatis ke GitHub Pages
-└── pinch-the-beat/
-    ├── index.html                           # Beranda parallax & galeri panduan 5 jari
-    ├── play.html                            # Arena filter kamera terpisah (target 60 FPS)
-    ├── package.json                         # Skrip server lokal (`npm start`)
+├── .github/workflows/deploy-pages.yml   # Deploy otomatis folder pinch-the-beat/ ke GitHub Pages
+├── LICENSE                              # Lisensi MIT (khusus kode sumber)
+├── README.md                            # Dokumentasi ini
+├── reports/                             # Laporan akhir (LaTeX + PDF)
+└── pinch-the-beat/                      # Isi web app yang di-deploy
+    ├── index.html                       # Beranda parallax + panduan 5 jari + daftar lagu
+    ├── play.html                        # Arena filter kamera
+    ├── package.json                     # Skrip `npm start`
+    ├── README.md                        # Peta modul singkat
     ├── css/
-    │   ├── style.css                        # Styling beranda parallax, galeri 5 jari, & katalog lagu
-    │   └── play.css                         # Styling arena 60 FPS & lobi konser (nonaktif saat live)
+    │   ├── style.css                    # Tampilan beranda
+    │   └── play.css                     # Tampilan arena
     ├── js/
-    │   ├── config.js                        # Konstanta kalibrasi & katalog 7 lagu (`CONFIG.SONGS`)
-    │   ├── parallax.js                      # Mesin parallax hemat CPU & scroll horizontal 5 jari
-    │   ├── main.js                          # Integrasi pipeline & main loop permainan
-    │   ├── tracking/                        # camera.js, handTracker.js, geometry.js, pinchDetector.js, gestureDetector.js
-    │   ├── filter/                          # tileEngine.js, effects.js, mascot.js, stage.js, overlayRenderer.js
-    │   ├── audio/                           # audioEngine.js, beatAnalyzer.js, synth.js
-    │   ├── recorder/                        # recorder.js (MediaRecorder kanvas + Web Audio)
-    │   └── utils/                           # perfMonitor.js (FPS rata-rata/p5 & latensi rata-rata/p95)
+    │   ├── config.js                    # Semua konstanta + katalog 7 lagu (CONFIG.SONGS)
+    │   ├── parallax.js                  # Efek parallax & kartu lagu di beranda
+    │   ├── main.js                      # Inisialisasi modul & main loop arena
+    │   ├── tracking/                    # camera.js, handTracker.js, geometry.js, pinchDetector.js, gestureDetector.js
+    │   ├── audio/                       # audioEngine.js, beatAnalyzer.js, synth.js
+    │   ├── filter/                      # tileEngine.js, effects.js, overlayRenderer.js, stage.js, mascot.js
+    │   ├── recorder/                    # recorder.js
+    │   └── utils/                       # perfMonitor.js (FPS rata-rata/p5, latensi rata-rata/p95)
     ├── assets/
-    │   ├── audio/                           # 7 lagu .wav
-    │   ├── beatmaps/                        # song1.json s.d. song7.json
-    │   └── images/                          # hero-landing.avif, hero-guitarist.jpg, melody-wave.png, melody-clef.png,
-    │                                        # guide-thumb/index/middle/ring/pinky/palm.jpg, mascot.png, mascot_back.png
-    └── tools/                               # tap-to-record.html & tapToRecord.js (alat bantu beatmap)
+    │   ├── audio/                       # 7 lagu .wav
+    │   ├── beatmaps/                    # song1.json – song7.json
+    │   └── images/                      # hero-landing.avif, hero-guitarist.jpg, melody-wave.png, melody-clef.png,
+    │                                    # guide-{thumb,index,middle,ring,pinky,palm}.jpg, mascot.png, mascot_back.png
+    └── tools/                           # tap-to-record.html + tapToRecord.js (alat bantu membuat beatmap)
 ```
 
 ---
 
 ## Tim & Pembagian Modul
 
-| Anggota | GitHub | Modul & Tanggung Jawab |
+Kode dibagi per tahap pipeline. Tag `PIC: Anggota N` di kepala tiap berkas JS merujuk ke nomor anggota pada tabel ini.
+
+| No. | Nama | NIM | GitHub | Modul utama | Tahap pipeline |
+| :---: | --- | --- | --- | --- | --- |
+| 1 | Sigit Kurnia Hartawan | `123140033` | [@SigitKurnia05](https://github.com/SigitKurnia05) | `js/tracking/` (kamera, MediaPipe, geometri, deteksi *pinch* & telapak), `js/main.js`, `js/config.js`, `js/filter/mascot.js`, workflow GitHub Pages | Input kamera → *landmark* → pengenalan gestur, lalu integrasi seluruh pipeline |
+| 2 | Bayu Brigas Novaldi | `123140072` | [@bayybrigas04](https://github.com/bayybrigas04) | `js/filter/tileEngine.js`, `effects.js`, `overlayRenderer.js`, arena `play.html` + `css/play.css`, beranda `js/parallax.js` + aset gambar, laporan LaTeX | Logika permainan (penilaian, *hold*, Fever) → render filter di kanvas |
+| 3 | Muhammad Romadhon Santoso | `123140031` | [@rmdnsantoso](https://github.com/rmdnsantoso) | `js/audio/`, `js/recorder/recorder.js`, `js/utils/perfMonitor.js`, `js/filter/stage.js`, `tools/`, aset audio & beatmap, kerangka awal `index.html` + `css/style.css` | Audio (BGM, jam lagu, *Beat Pulse*, *echo*) → keluaran (rekaman video) & pengukuran kinerja |
+
+Penyusunan beatmap, penyetelan deteksi jari, dan dokumentasi dikerjakan bersama; riwayat lengkapnya bisa dilihat di *commit history*.
+
+---
+
+## Penggunaan AI
+
+Ide interaksi (filter ritme *pinch-to-tap* 4 jari + telapak terbuka), pemilihan lagu, dan rancangan pipeline (kamera → *landmark* → gestur → logika permainan → efek → rekaman) adalah hasil diskusi kelompok. AI kami pakai sebagai alat bantu pada bagian-bagian berikut:
+
+| Bagian | Bantuan AI | Yang dikerjakan tim |
 | --- | --- | --- |
-| Sigit Kurnia Hartawan (`123140033`) | [@SigitKurnia05](https://github.com/SigitKurnia05) | Hand tracking (`js/tracking/`), integrasi main loop (`js/main.js`), CI/CD GitHub Pages |
-| Bayu | [@bayybrigas04](https://github.com/bayybrigas04) | Engine permainan & hold note (`js/filter/tileEngine.js`), efek partikel & renderer Piano Tiles (`js/filter/`) |
-| Muhammad Romadhon Santoso | [https://github.com/rmdmsantoso](https://github.com/rmdnsantoso) | Halaman web & styling (`index.html`, `play.html`, `css/`), mesin audio & beat analyzer (`js/audio/`), perekam (`js/recorder/`), perf monitor (`js/utils/`), aset audio & beatmap |
+| *Debugging* & optimasi kode | Asisten AI (Claude Code) dipakai untuk melacak *bug* (misalnya jari tengah ↔ manis tertukar, artefak *deploy* GitHub Pages), menyarankan optimasi FPS, dan merapikan kode yang tidak terpakai | Menentukan perilaku yang diinginkan, menguji langsung di kamera, memilih dan menyetel nilai ambang akhir |
+| Penyusunan beatmap | Skrip analisis audio dibantu AI untuk membuat draf ketukan awal | Menyesuaikan not dan *hold* per lagu sambil memainkannya |
+| Aset gambar pendukung | Ilustrasi panduan 5 jari (`guide-*.jpg`) dibuat dengan Google Generative AI (metadata C2PA/SynthID tertanam di berkas) | Menentukan pose tangan yang dibutuhkan dan memilih hasil yang dipakai |
+
+Semua kode dan teks hasil bantuan AI sudah kami baca, uji, dan sesuaikan sebelum dimasukkan ke repositori.
 
 ---
 
@@ -208,63 +262,59 @@ Tubes-Sistem-Teknologi-Multimedia/
 
 | Minggu | Periode | Kegiatan |
 | :---: | --- | --- |
-| **1** | 19 – 26 Nov 2026 | **Perancangan Konsep & Mekanisme:** Diskusi kelompok menentukan judul **"Pinch the Beat"**, merumuskan konsep filter interaktif bergaya *Piano Tiles* tanpa sentuhan berbasis webcam (21 landmark tangan MediaPipe), merancang mekanisme *Pinch-to-Tap* 4 jalur (telunjuk, tengah, manis, kelingking terhadap ibu jari) beserta alasan teknis dibanding *air-tap*, merancang *scale-invariant normalization*, *hysteresis*, *closest-finger lock*, gestur telapak terbuka untuk mulai & Fever Mode, memilih lagu latar *River Flows in You*, serta inisialisasi repositori GitHub. |
-| **2** | 27 Nov – 3 Des 2026 | **Implementasi Penuh Aplikasi Web (HTML/CSS/JS), Audio, & Deployment:**<br>• Memigrasikan rancangan proyek ke aplikasi web murni (ES Module tanpa *build step*) dan menyiapkan workflow deployment otomatis ke GitHub Pages.<br>• Membangun modul **Tracking** (`camera.js`, `handTracker.js`, `geometry.js`, `pinchDetector.js`, `gestureDetector.js`) dengan `requestVideoFrameCallback` untuk pengukuran latensi.<br>• Membangun modul **Filter & UI** (`tileEngine.js`, `effects.js`, `overlayRenderer.js`) dengan tampilan tuts bergaya *Piano Tiles*, dukungan *hold note* (`duration`), sistem skor/combo/Fever, serta panel HUD FPS dan latensi (`perfMonitor.js`).<br>• Membangun modul **Audio & Perekaman** (`audioEngine.js`, `beatAnalyzer.js`, `synth.js`, `recorder.js`) serta alat `tap-to-record.html` untuk pemetaan ketukan.<br>• Menyiapkan aset BGM awal (±73 detik) dan beatmap `song1.json` (85 not, 14 *hold note*), memperbaiki *stacking* UI tombol mulai kamera, serta menonaktifkan SFX hit/miss agar permainan terasa natural mengikuti musik. |
-| **3** | 4 – 8 Des 2026 | **Penambahan Fitur Pilih Lagu & 4 Lagu Baru (Hindia, Safe and Sound, Shut Up and Dance, Yamko Rambe Yamko):**<br>• Menambahkan katalog lagu `CONFIG.SONGS` (`js/config.js`), kartu **Pilih Lagu** di layar intro, *dropdown* ganti lagu tanpa *reload* di *toolbar*, serta tampilan judul lagu aktif pada layar *Start* & *Result*.<br>• Menyesuaikan aset lagu pertama menjadi `River In You.wav` serta menambahkan 4 lagu baru format 44,1 kHz stereo WAV beserta beatmap terkunci ke beat bass/drum: `Hindia.wav` + `song2.json` (105 BPM, 73 dtk, 124 not), `Safe and Sound.wav` + `song3.json` (118 BPM, 73 dtk, 140 not), `Shut Up and Dance.wav` + `song4.json` (128 BPM, 82 dtk, 159 not, *fade-out* mulus), dan `Yamko Rambe Yamko.wav` + `song5.json` (124 BPM, 85 dtk, 153 not, *fade-in* & *fade-out* mulus), lengkap dengan penyesuaian dinamis jeda *echo* Fever (`setEchoDelay`).<br>• Memperbarui `tools/tap-to-record.html` agar mendukung pemilihan lagu preset dari `CONFIG.SONGS` dan membersihkan aset *dummy*. |
-| **4** | 9 Des 2026 | **Penambahan Lagu Baru, Efek Panggung, Parallax Landing Page, & Audit Tracking 3D:**<br>• Menambahkan `Inshallah.wav` + `song6.json` (bbno$, 126 BPM, 76 dtk, 141 not) dan `What Does the Fox Say.wav` + `song7.json` (Ylvis, 128 BPM, 75 dtk, 142 not), menormalkan *loudness* ke `−9 LUFS`, serta menurunkan gema Fever (`feedback 0,20`, `wet 0,25`) agar tetap jernih.<br>• Menambahkan modul `js/filter/stage.js` (biaya render terukur `0,111 ms/frame`, yaitu `0,7%` dari anggaran 60 FPS) dengan lampu sorot jari, simfoni partikel, dan maskot hewan prosedural.<br>• Membangun **Parallax Landing Page** (`index.html`, `css/style.css`, `js/parallax.js`) dengan latar konser (`hero-landing.avif`), aset melodi PNG, serta galeri *scroll* horizontal **6 kartu panduan 3D 5 jari** (`guide-*.jpg`), dan memisahkan arena permainan ke `play.html` (`css/play.css`) agar bebas drop FPS.<br>• Melakukan audit & perbaikan mendalam `pinchDetector.js` dan `geometry.js` (fusi 3D `worldLandmarks`, jarak bantalan distal 35% TIP→DIP, skor *curl* + kecepatan menutup, *hysteresis* adaptif, dan *smart suppression*) untuk menyelesaikan masalah jari tengah & jari manis yang sempat tertukar/miss. |
-| **5** | 10 – 14 Des 2026 | **Perombakan 7 Beatmap Musikal, Mekanik & Visual Hold Note, UI Presisi, & Etika Digital:**<br>• Merapikan katalog menjadi 7 lagu `.wav` (`song1.json` s.d. `song7.json`, seluruhnya potongan singkat `73–85` dtk), merombak seluruh 7 beatmap berbasis analisis sustain vokal/melodi + koreografi DP (*Viterbi*) dengan `17–21` *hold note* (`14,3%–20,2%`) per lagu, `0` *overlap*, `0` pengulangan jari beruntun, `0` lompatan cepat Manis↔Kelingking, serta penyeimbang volume `setBgmGain()` (`gain: 2.5` bebas *clipping* untuk *River Flows in You*).<br>• Meningkatkan mekanik & visual *hold note*: toleransi *jitter* `90 ms` (`HOLD_RELEASE_GRACE_SEC`), umpan balik lepas lebih awal (`LEPAS!`), pengisian progres `holdProgress` menyala + titik ekor + panah tahan (`▲`) + sorotan pad aktif + percikan partikel kontinu, mempertahankan warna identitas 4 jari saat Fever/Hype, serta dukungan rekam *hold note* (`keydown`→`keyup`) di `tools/tapToRecord.js`.<br>• Menambahkan fitur arena: **Jeda/Lanjut (`P` + *auto-pause* pindah tab)**, *cache* `AudioBuffer` di `AudioEngine`, *slider* volume master, *progress bar* durasi lagu, peringatan tangan keluar frame, indikator *Early/Late*, Grade (`S/A/B/C`) + penyimpanan rekor & `INPUT_OFFSET` di `localStorage`, serta menghubungkan `stage.clear()`, `stage.flashFever()`, `stage.cameraZoom()`, dan `beatAnalyzer.reset()`.<br>• Menambahkan inline SVG favicon di `index.html`, `play.html`, dan `tools/tap-to-record.html`, menyelaraskan tata letak 7 kartu lagu terpusat di beranda & lobi arena (`body.is-live`), serta melengkapi dokumentasi lisensi 7 lagu dan etika digital. |
+| 1 | 19–26 Nov 2026 | Menentukan judul **Pinch the Beat** dan konsep filter ritme tanpa sentuhan. Merancang mekanisme *pinch-to-tap* 4 jalur, normalisasi ukuran telapak, *hysteresis*, *closest-finger lock*, dan gestur telapak terbuka untuk mulai dan Fever. Memilih lagu pertama (*River Flows in You*) dan membuat repositori. |
+| 2 | 27 Nov – 3 Des 2026 | Memindahkan proyek ke web murni (ES Modules) dan menyiapkan deploy ke GitHub Pages. Membuat modul *tracking*, modul *filter* (tuts bergaya Piano Tiles, *hold note*, skor/combo/Fever, HUD FPS & latensi), serta modul audio dan rekaman. Membuat `tap-to-record.html`, beatmap `song1.json` awal, dan mematikan SFX hit/miss agar musik tidak tertutup. |
+| 3 | 4–8 Des 2026 | Menambah pilihan lagu (`CONFIG.SONGS`), kartu lagu di intro, *dropdown* ganti lagu tanpa *reload*, dan 4 lagu baru (Hindia, Safe and Sound, Shut Up and Dance, Yamko Rambe Yamko) beserta beatmap dan jeda *echo* masing-masing. Alat `tap-to-record` dibuat bisa memilih lagu dari katalog. |
+| 4 | 9 Des 2026 | Menambah lagu *inshallah* dan *what does the fox say*, menyamakan *loudness*, dan melunakkan *echo* Fever. Menambah `stage.js` (lampu sorot, partikel, kepala hewan) dan maskot kucing 360°. Membuat beranda *parallax* dan memisahkan arena ke `play.html`. Memperbaiki deteksi jari tengah & manis yang sering tertukar dengan fusi `worldLandmarks` 3D, skor *curl*, dan *hysteresis* adaptif. |
+| 5 | 10–14 Des 2026 | Merapikan katalog menjadi 7 lagu dan menyusun ulang ketujuh beatmap (17–21 *hold note* per lagu, tanpa tumpang tindih). Menambah toleransi lepas *hold* 90 ms, umpan balik `LEPAS!`, efek progres *hold*, jeda/lanjut, *slider* volume, *progress bar*, indikator *Early/Late*, *Grade* S/A/B/C, serta penyimpanan rekor & `INPUT_OFFSET`. Melengkapi lisensi lagu. |
+| 6 | 15–16 Des 2026 | Menyempurnakan deteksi menjadi jarak *pad-to-pad* (19 dari 21 landmark) dengan trigger langsung tanpa jeda konfirmasi. Pengujian akhir dan pengukuran FPS/latensi, video demo, laporan LaTeX, dan penyelarasan README dengan laporan. |
 
 ---
 
-## Etika Digital, Hak Cipta & Lisensi Aset
+## Sumber Pihak Ketiga & Lisensi
 
-Sebagai wujud kesadaran **etika digital** dan penghormatan terhadap **Hak Kekayaan Intelektual (HKI)** dalam pengembangan karya multimedia akademik, proyek ini memisahkan secara tegas lisensi kode sumber dari hak cipta karya musik dan aset pihak ketiga.
+Kode sumber dan beatmap buatan tim dilisensikan **MIT** (lihat [LICENSE](LICENSE)). Lisensi MIT **tidak** berlaku untuk lagu, Library, font, dan gambar pihak ketiga di bawah ini.
 
-### 1. Pemisahan Lisensi Kode Sumber vs. Aset Pihak Ketiga
-- **Kode Sumber & Beatmap Orisinal**: Seluruh kode sumber (`*.html`, `*.css`, `*.js`) serta berkas pemetaan ketukan (`assets/beatmaps/*.json`) yang ditulis oleh tim pengembang dilisensikan di bawah **[MIT License](LICENSE)** (`Copyright © 2026 123140033-Sigit Kurnia Hartawan`).
-- **Pengecualian Aset Pihak Ketiga**: Lisensi MIT **tidak berlaku** untuk berkas audio rekaman (`pinch-the-beat/assets/audio/*`), pustaka eksternal, font, maupun foto pihak ketiga. Siapa pun yang melakukan *fork*, modifikasi, atau distribusi ulang proyek ini untuk kepentingan publik/komersial **wajib menghapus berkas audio berhak cipta** dan menggantinya dengan audio berlisensi terbuka (mis. Creative Commons / *royalty-free*) atau menggunakan mode synthesizer bawaan (`js/audio/synth.js`).
+### Inspirasi konsep
+- **Piano Tiles** (game ritme seluler): ide tuts yang jatuh di beberapa jalur. Tidak ada aset, nama, atau kode dari game tersebut yang dipakai.
+- **Filter kamera interaktif** seperti efek AR di media sosial: ide bahwa gerakan tubuh di depan kamera langsung memicu efek visual.
 
-### 2. Landasan Hukum & Prinsip Penggunaan Wajar Pendidikan
-Penggunaan berkas lagu dalam repositori ini semata-mata dilakukan untuk keperluan **edukasi, demonstrasi algoritma pengolahan sinyal audio (*FFT Beat Pulse* & sinkronisasi *beatmap*), serta penilaian Tugas Besar Mata Kuliah Sistem Teknologi Multimedia (`IF25-40305`), Institut Teknologi Sumatera (ITERA)**, dengan berpedoman pada:
+### Library, API, dan font
 
-1. **UU No. 28 Tahun 2014 tentang Hak Cipta (Republik Indonesia) — Pasal 43 & Pasal 44 ayat (1) huruf a**: Pengambilan, penggandaan, atau pemanfaatan sebagian/seluruh ciptaan dengan mencantumkan sumber secara lengkap untuk kepentingan **pendidikan, penelitian, penulisan karya ilmiah, dan penyusunan laporan** sepanjang bersifat non-komersial dan tidak merugikan kepentingan ekonomi yang wajar dari Pencipta atau Pemegang Hak Cipta.
-2. **UU No. 28 Tahun 2014 — Pasal 38 (Ekspresi Budaya Tradisional)**: Mengakui lagu daerah *Yamko Rambe Yamko* sebagai Ekspresi Budaya Tradisional (EBT) Papua yang hak ciptanya dipegang oleh Negara, sekaligus menghormati hak terkait atas rekaman/aransemen remix modern yang digunakan.
-3. **Penghormatan Hak Moral (*Moral Rights*)**: Setiap karya dicantumkan judul asli, artis/penampil, pencipta/komposer, tahun rilis, dan label/pemegang hak rekaman secara lengkap dan transparan.
-4. **Non-Komersial & Minimalisasi Distribusi**: Aplikasi tidak dimonetisasi (bebas iklan dan bayaran), tidak menyediakan fitur *streaming* musik terpisah atau tombol unduh audio mentah, serta membatasi durasi seluruh 7 berkas audio menjadi potongan singkat (`73–85` detik).
-5. **Komitmen *Notice & Takedown***: Apabila pencipta, penerbit, atau label rekaman mengajukan keberatan atas keberadaan berkas audio tertentu pada repositori akademik ini, tim berkomitmen segera menghapus berkas audio tersebut. Aplikasi telah dirancang dengan **synthesizer Web Audio lokal (`js/audio/synth.js`)** sehingga tetap dapat dijalankan sepenuhnya tanpa bergantung pada berkas audio pihak ketiga.
-
-### 3. Daftar Lengkap Lisensi & Atribusi Lagu (`pinch-the-beat/assets/audio/`)
-
-| # | Judul Karya & Berkas | Artis / Penampil | Pencipta / Komposer | Tahun & Album / Rilis | Label / Pemegang Hak Cipta | Status Lisensi | Cakupan Penggunaan Pendidikan |
-| :---: | --- | --- | --- | --- | --- | --- | --- |
-| 1 | ***River Flows in You***<br>(`River In You.wav`) | Yiruma | Yiruma (Lee Ru-ma) | 2001 · *First Love* | Stomp Music / Sony Music Korea | **All Rights Reserved** | Potongan `~73 dtk`, non-komersial edukasi |
-| 2 | ***Everything U Are***<br>(`Hindia.wav`) | Hindia | Daniel Baskara Putra, Iga Massardi, Pradipta Beawiharta | 2025 · *Doves, '25 on Blank Canvas* | Sun Eater | **All Rights Reserved** | Potongan `73 dtk`, non-komersial edukasi |
-| 3 | ***Safe and Sound***<br>(`Safe and Sound.wav`) | Capital Cities | Ryan Merchant, Sebu Simonian | 2011 / 2013 · *In a Tidal Wave of Mystery* | Lazy Hooks / Capitol Records | **All Rights Reserved** | Potongan `73 dtk`, non-komersial edukasi |
-| 4 | ***Shut Up and Dance***<br>(`Shut Up and Dance.wav`) | WALK THE MOON | Ben Berger, Eli Maiman, Ryan McMahon, Nicholas Petricca, Kevin Ray, Sean Waugaman | 2014 · *Talking Is Hard* | RCA Records (Sony Music Entertainment) | **All Rights Reserved** | Potongan `82 dtk` (*fade-out*), non-komersial edukasi |
-| 5 | ***Yamko Rambe Yamko*** *(EDM Remix)*<br>(`Yamko Rambe Yamko.wav`) | Aransemen EDM Remix modern | Lagu daerah tradisional Papua *(Ekspresi Budaya Tradisional)* | Tradisional (versi remix modern) | **Komposisi:** Negara RI (Pasal 38 UU Hak Cipta)<br>**Rekaman/Aransemen:** Pemegang hak aransemen terkait (**All Rights Reserved**) | **EBT + Hak Terkait Aransemen** | Potongan `85 dtk` (*fade-in/out*), non-komersial edukasi |
-| 6 | ***inshallah***<br>(`Inshallah.wav`) | bbno$ | Alexander Leon Gumuchian (bbno$) dkk. | 2026 · Single | Independen / Broke | **All Rights Reserved** | Potongan `76 dtk` (+120 ms *lead-in*), non-komersial edukasi |
-| 7 | ***The Fox (What Does the Fox Say?)***<br>(`What Does the Fox Say.wav`) | Ylvis | Bård Ylvisåker, Vegard Ylvisåker, Christian Løchstøer, Tor Erik Hermansen, Mikkel S. Eriksen, Nicholas Boundy | 2013 · Single (*I kveld med YLVIS*) | Concorde TV AS / 45th & 3rd Music LLC / Parlophone & Warner Music Norway | **All Rights Reserved** | Potongan `75 dtk` (+120 ms *lead-in*), non-komersial edukasi |
-
-### 4. Lisensi Pustaka, Font, & Aset Visual
-
-| Aset / Pustaka | Sumber / Pembuat | Lisensi | Penggunaan dalam Proyek |
+| Sumber | Pembuat | Lisensi | Dipakai untuk |
 | --- | --- | --- | --- |
-| **MediaPipe Tasks Vision (`0.10.14`) & Hand Landmarker** | Google LLC | **Apache License 2.0** | Deteksi 21 landmark tangan 2D/3D secara lokal via CDN jsDelivr & Google Storage |
-| **Google Fonts (`Plus Jakarta Sans` & `Space Grotesk`)** | Tokotype / Florian Karsten (Google Fonts) | **SIL Open Font License 1.1** | Tipografi antarmuka beranda & arena |
-| **Foto Latar Konser (`hero-landing.avif`)** | Unsplash (`photo-1603190287605-e6ade32fa852`) | **Unsplash License** | Latar belakang *hero parallax* dan lobi arena |
-| **Ilustrasi Panduan 5 Jari (`guide-*.jpg`) & Aset Visual (`melody-*.png`, `mascot*.png`, `hero-guitarist.jpg`)** | Aset grafis/generatif pendukung proyek | Non-komersial akademik | Panduan interaktif 5 jari, dekorasi parallax, dan maskot combo |
-| **Audio Cadangan (`js/audio/synth.js`)** | Tim Pinch the Beat (Web Audio API) | **MIT License** | Sintesis musik lokal bebas hak cipta apabila berkas audio tidak tersedia |
+| MediaPipe Tasks Vision `0.10.14` + model `hand_landmarker.task` | Google | Apache 2.0 | Deteksi 21 landmark tangan, dimuat dari CDN jsDelivr & Google Storage |
+| Web Audio API, MediaRecorder, `getUserMedia`, Canvas 2D, `localStorage` | Standar W3C/WHATWG (bawaan browser) | — | Audio, rekaman, kamera, render, penyimpanan lokal |
+| Google Fonts: Plus Jakarta Sans | Tokotype | SIL OFL 1.1 | Teks antarmuka |
+| Google Fonts: Space Grotesk | Florian Karsten | SIL OFL 1.1 | Judul dan label |
+| `http-server` (lewat `npm start`) | http-party | MIT | Server lokal saat pengembangan |
 
----
+### Lagu (`pinch-the-beat/assets/audio/`)
+
+Lagu dipakai hanya untuk keperluan pendidikan dan penilaian tugas besar, dalam bentuk potongan pendek (73–85 detik), tanpa monetisasi dan tanpa tombol unduh audio. Dasarnya UU No. 28 Tahun 2014 tentang Hak Cipta, Pasal 44 ayat (1) huruf a (penggunaan untuk pendidikan dengan menyebutkan sumber), dan Pasal 38 untuk lagu daerah sebagai ekspresi budaya tradisional.
+
+| # | Karya (berkas) | Artis | Pencipta | Rilis | Pemegang hak | Status |
+| :---: | --- | --- | --- | --- | --- | --- |
+| 1 | *River Flows in You* (`River In You.wav`) | Yiruma | Yiruma (Lee Ru-ma) | 2001, *First Love* | Stomp Music / Sony Music Korea | All Rights Reserved |
+| 2 | *Everything U Are* (`Hindia.wav`) | Hindia | Daniel Baskara Putra, Iga Massardi, Pradipta Beawiharta | 2025, *Doves, '25 on Blank Canvas* | Sun Eater | All Rights Reserved |
+| 3 | *Safe and Sound* (`Safe and Sound.wav`) | Capital Cities | Ryan Merchant, Sebu Simonian | 2011/2013, *In a Tidal Wave of Mystery* | Lazy Hooks / Capitol Records | All Rights Reserved |
+| 4 | *Shut Up and Dance* (`Shut Up and Dance.wav`) | WALK THE MOON | Ben Berger, Eli Maiman, Ryan McMahon, Nicholas Petricca, Kevin Ray, Sean Waugaman | 2014, *Talking Is Hard* | RCA Records (Sony Music) | All Rights Reserved |
+| 5 | *Yamko Rambe Yamko*, remix EDM (`Yamko Rambe Yamko.wav`) | Aransemen remix modern | Lagu daerah Papua | Tradisional | Komposisi: negara (Pasal 38 UU Hak Cipta); rekaman remix: pemegang hak aransemen | EBT + hak terkait |
+| 6 | *inshallah* (`Inshallah.wav`) | bbno$ | Alexander Leon Gumuchian (bbno$) dkk. | 2026, single | Independen / Broke | All Rights Reserved |
+| 7 | *The Fox (What Does the Fox Say?)* (`What Does the Fox Say.wav`) | Ylvis | Bård Ylvisåker, Vegard Ylvisåker, Christian Løchstøer, Tor Erik Hermansen, Mikkel S. Eriksen, Nicholas Boundy | 2013, single | Concorde TV / Parlophone & Warner Music Norway | All Rights Reserved |
+
+Jika pemegang hak keberatan, berkas audio terkait akan kami hapus. Tanpa berkas audio, permainan tetap bisa jalan karena `js/audio/synth.js` membuat musik sintetis sederhana dari beatmap. Siapa pun yang mem-*fork* proyek ini untuk keperluan publik atau komersial perlu mengganti berkas audio dengan musik berlisensi terbuka.
 
 ## Privasi & Keterbatasan
 
-### Etika Privasi Data Kamera & Biometrik
-- **100% *On-Device Processing***: Seluruh frame kamera dan data titik biometrik tangan diproses secara lokal di memori browser perangkat pengguna. Tidak ada video, foto, koordinat tangan, maupun pelacak (*analytics/telemetry*) yang dikirim ke server mana pun.
-- **Perekaman Berbasis Persetujuan Eksplisit**: Perekaman layar + audio hanya berjalan ketika pengguna secara sadar menekan tombol **⏺ Rekam** (`R`), dan berkas hasil rekaman langsung disimpan ke perangkat pengguna sendiri.
+### Privasi
+- Video kamera dan koordinat tangan hanya diproses di memori browser. Tidak ada video, foto, koordinat, atau *analytics* yang dikirim ke server.
+- Kamera dibuka tanpa mikrofon.
+- Rekaman hanya dibuat saat pengguna menekan **⏺ Rekam**, dan hasilnya langsung tersimpan di perangkat pengguna.
 
-### Keterbatasan Teknis
-- Melacak **satu tangan** dalam satu waktu; pencahayaan redup, *backlight* kuat, atau latar belakang menyerupai warna kulit dapat menurunkan kestabilan deteksi landmark.
-- Anatomi jangkauan jepitan jari manis & kelingking berbeda pada tiap orang sehingga nilai `PINCH_PRESS` di [js/config.js](pinch-the-beat/js/config.js) atau `INPUT_OFFSET` (tombol `[` `]`) dapat perlu disesuaikan.
-- Format hasil rekaman mengikuti dukungan *codec* browser masing-masing (`.webm` di Chrome/Edge/Firefox, `.mp4` di Safari).
-- Koneksi internet dibutuhkan saat pemuatan awal untuk mengunduh runtime WASM & model MediaPipe dari CDN.
+### Keterbatasan
+- Hanya melacak satu tangan. Cahaya redup, *backlight*, atau latar yang warnanya mirip kulit membuat deteksi kurang stabil.
+- Jangkauan jari manis dan kelingking berbeda tiap orang, jadi `PINCH_PRESS` di [js/config.js](pinch-the-beat/js/config.js) atau `INPUT_OFFSET` (tombol `[` `]`) mungkin perlu disesuaikan.
+- Di perangkat uji, FPS rata-rata sekitar 25 saat banyak efek aktif bersamaan dengan deteksi tangan.
+- Format rekaman tergantung dukungan *codec* browser (`.webm` di Chrome/Edge/Firefox, `.mp4` di Safari).
+- Butuh internet saat pertama kali memuat runtime dan model MediaPipe.

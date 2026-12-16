@@ -801,11 +801,9 @@ export class OverlayRenderer {
       const c = f.pinch.curls?.[i];
       const tag = f.pinch.pressed[i]
         ? "PRESS"
-        : f.pinch.pending === i
-          ? "WAIT "
-          : f.pinch.suppressed?.[i]
-            ? "SUPP "
-            : "  -  ";
+        : f.pinch.suppressed?.[i]
+          ? "SUPP "
+          : "  -  ";
       ctx.fillStyle = this.cfg.LANE_COLORS[i];
       ctx.fillText(
         `${this.cfg.LANE_NAMES[i].padEnd(10)} d=${d === undefined ? "  -  " : d.toFixed(3)} (<${this.cfg.PINCH_PRESS[i].toFixed(2)})  curl=${c === undefined ? " - " : c.toFixed(2)}  [${tag}]`,

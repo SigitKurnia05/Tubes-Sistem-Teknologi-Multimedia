@@ -1,5 +1,5 @@
 /**
- * @file Modul panggung: lapisan visual "heboh" yang berdiri sendiri.
+ * @file Modul panggung: lapisan efek tambahan yang berdiri sendiri.
  *
  * Isi:
  *   1. Lampu sorot panggung yang mengikuti jari setiap kali menjepit.
@@ -13,7 +13,7 @@
  * @module filter/stage
  */
 
-/** Batas partikel; cukup rapat agar terasa meriah tetapi FPS tetap terjaga 60 FPS. */
+/** Batas jumlah partikel panggung agar render tetap ringan di 60 FPS. */
 const MAX_STAGE_PARTICLES = 140;
 
 /** Tingkat kemeriahan berdasarkan combo. Teks dalam bahasa Inggris agar netral. */
@@ -279,7 +279,7 @@ export class Stage {
     const { ctx } = this;
     if (!ctx) return;
 
-    this.drawSpotlights(t);
+    this.drawSpotlights();
     this.drawParticles();
     this.drawShine(t, beat, fever);
     this.drawMascots(t);
@@ -463,8 +463,8 @@ export class Stage {
   }
 
   /** Lampu sorot kerucut dari atas layar ke bantalan. */
-  drawSpotlights(t) {
-    const { ctx, W, H } = this;
+  drawSpotlights() {
+    const { ctx, W } = this;
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const s of this.spotlights) {

@@ -21,10 +21,12 @@
 \usepackage{float}
 \usepackage[font=small,skip=4pt]{caption}
 \usepackage{enumitem}
-\usepackage{xurl}
+\makeatletter
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{\usepackage[hyphens]{url}\g@addto@macro{\UrlBreaks}{\UrlOrds}}
+\makeatother
 \usepackage{fancyhdr}
 \usepackage{listings}
-\usepackage{upquote}
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
 
 % ---------- Warna Potongan Kode ----------
 \definecolor{codegreen}{rgb}{0.0,0.55,0.0}
@@ -109,6 +111,11 @@
 \renewcommand{\footrulewidth}{0.5pt}
 
 % ============================================================================
+\makeatletter
+\renewcommand{\@cite}[2]{({#1\if@tempswa , #2\fi})}
+\renewcommand{\@biblabel}[1]{(#1)}
+\makeatother
+
 \begin{document}
 
 % -------------------- KOP HALAMAN PERTAMA -----------------------------------
@@ -143,18 +150,18 @@ Mata Kuliah: \textbf{Sistem Teknologi Multimedia (IF25-40305)} \hfill Tugas: \te
 % ============================================================================
 \section{Deskripsi Proyek}
 % ============================================================================
-Game ritme bergaya \textit{Piano Tiles} populer untuk melatih refleks dan kepekaan irama, tetapi umumnya masih mengandalkan sentuhan layar atau papan ketik. Perkembangan pelacakan tangan berbasis \textit{machine learning} seperti \textit{MediaPipe Hands} (21 titik \textit{landmark} tangan)~\cite{zhang2020mediapipehands} yang dipadukan dengan pemrosesan audio \textit{real-time} dari \textit{Web Audio API}~\cite{w3c2021webaudio} memungkinkan pengalaman bermain musik langsung melalui kamera depan tanpa sentuhan (\textit{touchless}) di browser.
+Game ritme bergaya \textit{Piano Tiles} populer untuk melatih refleks dan kepekaan irama, tetapi umumnya masih mengandalkan sentuhan layar atau papan ketik. Teknologi pelacakan tangan berbasis \textit{machine learning} seperti \textit{MediaPipe Hands} (21 titik \textit{landmark} tangan)~\cite{zhang2020mediapipehands} yang dipadukan dengan pemrosesan audio \textit{real-time} dari \textit{Web Audio API}~\cite{w3c2021webaudio} membuat permainan musik bisa dimainkan lewat kamera depan di browser tanpa menyentuh layar (\textit{touchless}).
 
-\textbf{Pinch the Beat} adalah filter kamera interaktif game ritme 4 jalur yang berjalan 100\% lokal di browser. Sistem mendeteksi gestur cubitan (\textit{pinch-to-tap}) antara ibu jari dengan empat jari lainnya untuk menekan tuts tekan maupun tuts tahan (\textit{hold note}) pada 7 lagu pilihan. Filter ini dilengkapi efek \textit{Beat Pulse} reaktif musik, sepasang maskot kucing berjoget 360\textdegree{} saat 10$\times$ \textit{combo}, 5 kepala hewan penyemangat yang melompat dari bawah layar, mode \textbf{Fever $\times 2$ + Shield On} melalui gestur telapak terbuka, serta perekaman video bersuara.
+\textbf{Pinch the Beat} adalah filter kamera interaktif game ritme 4 jalur yang berjalan 100\% lokal di browser. Sistem mendeteksi gestur cubitan (\textit{pinch-to-tap}) antara ibu jari dengan empat jari lainnya untuk menekan tuts tekan maupun tuts tahan (\textit{hold note}) pada 7 lagu pilihan. Filter ini juga memiliki efek \textit{Beat Pulse} reaktif musik, sepasang maskot kucing berjoget 360\textdegree{} saat 10$\times$ \textit{combo}, 5 kepala hewan yang melompat dari bawah layar, mode \textbf{Fever $\times 2$ + Shield On} melalui gestur telapak terbuka, serta perekaman video bersuara.
 
 % ============================================================================
 \section{Tujuan Proyek}
 % ============================================================================
 \begin{enumerate}[topsep=2pt, itemsep=1pt]
-  \item Menghadirkan filter kamera interaktif permainan ritme 4 jalur tanpa sentuhan langsung di browser web.
+  \item Membuat filter kamera interaktif permainan ritme 4 jalur tanpa sentuhan di browser web.
   \item Menerapkan pelacakan tangan \textit{real-time} menggunakan \textit{MediaPipe Hand Landmarker} untuk mengenali gestur cubitan 4 jari (\textit{pinch-to-tap}) dan telapak terbuka (\textit{open palm}).
-  \item Menyelaraskan pemutaran audio, jadwal tuts jatuh, efek \textit{Beat Pulse}, dan efek gema (\textit{echo}) Fever menggunakan \textit{Web Audio API}.
-  \item Menyediakan efek panggung visual (partikel, maskot kucing 360\textdegree{}, 5 kepala hewan, dan \textit{Fever + Shield}) serta perekaman video bersuara di perangkat pengguna.
+  \item Menyamakan waktu pemutaran audio, jadwal tuts jatuh, efek \textit{Beat Pulse}, dan efek gema (\textit{echo}) Fever menggunakan \textit{Web Audio API}.
+  \item Menambahkan efek visual (partikel, maskot kucing 360\textdegree{}, 5 kepala hewan, dan \textit{Fever + Shield}) serta perekaman video bersuara di perangkat pengguna.
 \end{enumerate}
 
 % ============================================================================
@@ -162,16 +169,16 @@ Game ritme bergaya \textit{Piano Tiles} populer untuk melatih refleks dan kepeka
 % ============================================================================
 
 \subsection{Bahasa Pemrograman / Tools}
-Aplikasi dikembangkan menggunakan \textbf{HTML5}, \textbf{CSS3}, dan \textbf{JavaScript (ES Modules)} murni tanpa langkah \textit{build}. Aplikasi dapat dijalankan secara lokal lewat server \textbf{Node.js} (\texttt{http-server}) atau \textbf{Python}, serta dipublikasikan melalui \textbf{GitHub Pages}. Seluruh proses kamera, audio, dan grafis berjalan 100\% di sisi klien.
+Aplikasi dikembangkan menggunakan \textbf{HTML5}, \textbf{CSS3}, dan \textbf{JavaScript (ES Modules)} murni tanpa langkah \textit{build}. Aplikasi dapat dijalankan secara lokal lewat server \textbf{Node.js} (\texttt{http-server}) atau \textbf{Python}, serta dipublikasikan melalui \textbf{GitHub Pages}. Semua proses kamera, audio, dan grafis berjalan di perangkat pengguna.
 
 \subsection{Library dan Web API}
 \begin{enumerate}[topsep=2pt, itemsep=1pt]
-  \item \textbf{MediaPipe Tasks Vision (Hand Landmarker)}: Pelacakan 21 \textit{landmark} tangan 2D/3D secara \textit{real-time} dengan prioritas akselerasi GPU (fallback otomatis ke CPU)~\cite{google2024handlandmarker}.
+  \item \textbf{MediaPipe Tasks Vision (Hand Landmarker)}: Pelacakan 21 \textit{landmark} tangan 2D/3D secara \textit{real-time} dengan GPU sebagai pilihan utama (otomatis pindah ke CPU jika tidak bisa)~\cite{google2024handlandmarker}.
   \item \textbf{Web Audio API}: Pemutaran 7 berkas audio (\texttt{.wav}) beserta \textit{cache} buffer, jam waktu audio, analisis frekuensi \textit{Beat Pulse}, serta efek gema \textit{Fever}~\cite{w3c2021webaudio}.
   \item \textbf{HTML5 Canvas 2D}: Penggambaran video cermin kamera, 4 jalur tuts, kerangka jari, partikel, maskot kucing 360\textdegree{}, kepala hewan, dan HUD skor.
   \item \textbf{MediaDevices API (\texttt{getUserMedia})}: Akses kamera depan tanpa mikrofon untuk menangkap gerakan tangan secara langsung.
   \item \textbf{MediaRecorder API}: Penggabungan video kanvas dan aliran audio musik menjadi video (\texttt{.webm}/\texttt{.mp4}) siap unduh~\cite{w3c2024mediarecorder}.
-  \item \textbf{Web Storage API (\texttt{localStorage})}: Penyimpanan lokal rekor skor terbaik tiap lagu, tingkat volume, dan kalibrasi \textit{offset} ketukan.
+  \item \textbf{Web Storage API (\texttt{localStorage})}: Penyimpanan lokal rekor skor terbaik tiap lagu, tingkat volume, dan kalibrasi \textit{offset} input (\texttt{INPUT\_OFFSET}).
 \end{enumerate}
 
 \subsection{Metode dan Algoritma}
@@ -179,19 +186,19 @@ Aplikasi dikembangkan menggunakan \textbf{HTML5}, \textbf{CSS3}, dan \textbf{Jav
 \subsubsection{Alur Kerja}
 Pengguna membuka beranda panduan (\texttt{index.html}), memilih lagu, lalu masuk ke arena filter (\texttt{play.html}):
 \begin{enumerate}[topsep=2pt, itemsep=1pt]
-  \item Saat tombol \textbf{Mulai Kamera} diklik, \texttt{boot()} menyiapkan kamera depan, \textit{AudioContext}, model \textit{Hand Landmarker}, dan data \textit{beatmap} lagu terpilih.
-  \item Setiap \textit{frame} kamera baru dibaca oleh \texttt{handTracker.js} untuk mengekstrak 21 titik sendi tangan.
-  \item Modul \texttt{pinchDetector.js} dan \texttt{gestureDetector.js} mengonversi posisi jari menjadi sinyal tekan Jalur 1--4 atau gestur telapak terbuka.
-  \item Modul \texttt{tileEngine.js} mencocokkan input terhadap tuts jatuh berbasis jam audio untuk menghitung penilaian (\texttt{PERFECT}/\texttt{GOOD}/\texttt{MISS}), \textit{combo}, \textit{hold}, dan \textit{Fever}.
-  \item Modul \texttt{beatAnalyzer.js}, \texttt{overlayRenderer.js}, dan \texttt{stage.js} merender visual filter dan panggung, sementara \texttt{recorder.js} merekam video jika diaktifkan.
+  \item Saat tombol \textbf{Mulai Kamera} diklik, \texttt{boot()} menyiapkan kamera depan (ideal 1280$\times$720 pada 30--60~FPS tanpa mikrofon), \textit{AudioContext}, model \textit{Hand Landmarker}, dan data \textit{beatmap} lagu terpilih.
+  \item Setiap \textit{frame} kamera baru dibaca oleh \texttt{handTracker.js} untuk mengambil 21 titik \textit{landmark} tangan berupa koordinat gambar 2D+Z (dicerminkan horizontal) sekaligus koordinat metrik 3D (\texttt{worldLandmarks}).
+  \item Modul \texttt{pinchDetector.js} dan \texttt{gestureDetector.js} menggunakan 19 titik sendi (indeks \texttt{0} serta \texttt{3--20}) untuk menghitung jarak cubitan, kelengkungan jari, dan telapak terbuka, dengan 5 ujung jari (\texttt{4, 8, 12, 16, 20}) sebagai penentu jalur 1--4.
+  \item Modul \texttt{tileEngine.js} mencocokkan input terhadap tuts jatuh berbasis jam audio untuk menghitung penilaian (\texttt{PERFECT}/\texttt{GOOD}/\texttt{MISS}), \textit{combo}, \textit{hold}, \textit{Grade}, dan \textit{Fever}.
+  \item Modul \texttt{beatAnalyzer.js}, \texttt{overlayRenderer.js}, dan \texttt{stage.js} menampilkan visual filter (termasuk kerangka 21 titik) dan panggung, sementara \texttt{recorder.js} merekam video jika diaktifkan.
 \end{enumerate}
 
 \subsubsection{Deteksi Gestur Tangan dan Mekanisme Filter}
 \begin{enumerate}[topsep=2pt, itemsep=1pt]
-  \item \textbf{Cubitan 4 Jari (\textit{Pinch-to-Tap})}: Ibu jari menjadi titik tumpu untuk menekan 4 jalur---Jalur 1 Telunjuk (merah muda), Jalur 2 Tengah (biru), Jalur 3 Manis (hijau), dan Jalur 4 Kelingking (ungu). Jarak cubitan dinormalisasi terhadap ukuran telapak tangan dan dikunci pada satu jari terdekat dengan batas pelepasan (\textit{hysteresis}) agar jarak kamera yang berubah tidak memicu salah tekan.
-  \item \textbf{Telapak Terbuka (\textit{Open Palm})}: Membuka seluruh jari selama 0,2 detik memicu hitung mundur mulai permainan, menyalakan mode \textit{Fever} saat \textit{gauge} penuh, atau mengulang lagu pada layar hasil (lihat Gambar~\ref{fig:panduan5jari}).
-  \item \textbf{Sinkronisasi Tuts \& Penilaian}: Tuts turun mengikuti \texttt{AudioContext.currentTime} dalam format \textit{tap note} dan \textit{hold note} (balok memanjang dengan garis progres menyala saat ditahan). Ketepatan dinilai \texttt{PERFECT} ($\le 120$~ms, 300 poin), \texttt{GOOD} ($\le 220$~ms, 100 poin), atau \texttt{MISS} bila terlewat.
-  \item \textbf{Efek Panggung, Maskot 360\textdegree{}, \& \textit{Fever + Shield}}: Energi bass/piano (130--400~Hz) menggerakkan pendaran \textit{Beat Pulse} dan \textit{zoom} halus kamera. Mencapai \textbf{10$\times$ \textit{combo}} menyalakan jalur pelangi dan memunculkan sepasang maskot kucing berputar 360\textdegree{}, ditambah 5 kepala hewan (rubah, kucing, katak, burung, kelinci) yang melompat bersorak tiap kelipatan 10 \textit{combo}. Saat \textit{Fever} aktif selama 8 detik, skor digandakan ($\times 2$), audio mendapat gema, hujan partikel turun, dan \textbf{Perisai Shockwave (\texttt{SHIELD ON!})} menyala 0,75 detik menyapu tuts menjadi \texttt{PERFECT}.
+  \item \textbf{Cubitan 4 Jari (\textit{Pinch-to-Tap})}: Ibu jari (ujung \texttt{4}) dipertemukan dengan jari lain untuk menekan 4 jalur, yaitu Jalur 1 Telunjuk (\texttt{8}, merah muda), Jalur 2 Tengah (\texttt{12}, biru), Jalur 3 Manis (\texttt{16}, hijau), dan Jalur 4 Kelingking (\texttt{20}, ungu). Sistem tidak hanya mengukur jarak 2 titik ujung jari, tetapi juga jarak antarbantalan ujung jari (\textit{pad-to-pad}, melibatkan \texttt{THUMB\_IP 3} dan \texttt{DIP 7, 11, 15, 19}) yang disesuaikan dengan ukuran telapak (\texttt{WRIST 0} dan \texttt{MCP 5, 9, 13, 17}). Hasilnya digabung dengan \texttt{worldLandmarks} 3D dan kelengkungan jari (\textit{curl} via \texttt{PIP 6, 10, 14, 18}). Sistem lalu memilih satu jari terdekat (\textit{closest-finger lock}). Batas lepas cubitan (\textit{hysteresis}) dibuat menyesuaikan. Hanya 2 titik pangkal ibu jari (\texttt{1, 2}) yang tidak masuk rumus gestur dan hanya dipakai untuk menggambar kerangka tangan.
+  \item \textbf{Telapak Terbuka (\textit{Open Palm})}: Memeriksa kelurusan keempat jari (\texttt{TIP} lebih jauh dari \texttt{WRIST 0} dibandingkan \texttt{PIP 6, 10, 14, 18} dengan prioritas koordinat 3D) serta jarak ibu jari $> 0{,}48$. Menahan gestur ini selama 0,2 detik memicu hitung mundur mulai permainan, menyalakan mode \textit{Fever} saat \textit{gauge} penuh, atau mengulang lagu pada layar hasil (lihat Gambar~\ref{fig:panduan5jari}).
+  \item \textbf{Sinkronisasi Tuts \& Penilaian}: Tuts turun mengikuti \texttt{AudioContext.currentTime} dalam format \textit{tap note} dan \textit{hold note} (balok memanjang dengan garis progres menyala saat ditahan, toleransi jeda lepas \textit{jitter} 90~ms, serta bonus tahan penuh +150 poin atau +300 poin saat \textit{Fever}). Waktu input disesuaikan dengan keterlambatan kamera melalui \texttt{INPUT\_OFFSET} (bawaan 80~ms, dapat dikalibrasi $\pm$10~ms via tombol kurung siku kiri atau kanan). Ketepatan cubitan dinilai \texttt{PERFECT} ($\le 120$~ms, 300 poin), \texttt{GOOD} ($\le 220$~ms, 100 poin), atau \texttt{MISS} bila terlewat, dikalikan bonus \textit{combo} hingga $+50\%$ dan pengali \textit{Fever} ($\times 2$). Peringkat akhir dikelompokkan menjadi \textit{Grade} S ($\ge 93\%$), A ($\ge 80\%$), B ($\ge 65\%$), dan C ($< 65\%$).
+  \item \textbf{Efek Panggung, Maskot 360\textdegree{}, \& \textit{Fever + Shield}}: Energi bass/piano (130--400~Hz) menggerakkan cahaya \textit{Beat Pulse} dan \textit{zoom} kamera. Mencapai \textbf{10$\times$ \textit{combo}} menyalakan jalur pelangi dan memunculkan sepasang maskot kucing berjoget dengan efek putar \textit{pseudo-3D} 360\textdegree{} (pergantian 2 gambar tampak depan dan belakang dengan fungsi kosinus sesuai BPM). Selain itu, 5 kepala hewan vektor (rubah, kucing, katak, burung, kelinci) melompat bergantian setiap mencapai tingkat \textit{combo} (10 \texttt{NICE!}, 25 \texttt{GREAT!}, 50 \texttt{AMAZING!}) maupun setiap kelipatan 10 \textit{combo}. Saat \textit{Fever} aktif selama 8 detik, skor digandakan ($\times 2$), audio mendapat gema (\textit{echo}), hujan partikel turun, dan \textbf{Perisai Shockwave (\texttt{SHIELD ON!})} menyala 0,75 detik mengubah tuts menjadi \texttt{PERFECT} agar \textit{combo} tidak terputus ketika membuka telapak tangan.
 \end{enumerate}
 
 \begin{figure}[H]
@@ -222,38 +229,45 @@ Seluruh tautan model MediaPipe, katalog 7 lagu beserta penyesuaian \textit{gain}
 
 \begin{lstlisting}[language=JavaScript, caption={Pengaturan lagu dan parameter deteksi/permainan pada js/config.js}]
 export const CONFIG = Object.freeze({
-  HAND_MODEL_URL: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
-  SONGS: [
+  HAND_MODEL_URL:
+    "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+  SONGS: (
     { id: "river-in-you", title: "River Flows in You", bpm: 79.5,
       bgmUrl: "assets/audio/River In You.wav", beatmapUrl: "assets/beatmaps/song1.json",
-      echoDelaySec: 0.377, gain: 4.0 },
-    // ... 6 lagu lain: Hindia, Safe and Sound, Shut Up and Dance, Yamko Rambe Yamko, inshallah, what does the fox say
-  ],
-  PINCH_PRESS: [0.31, 0.35, 0.36, 0.37], // Ambang tekan [Telunjuk, Tengah, Manis, Kelingking]
-  HIT_WINDOW_PERFECT: 0.12, HIT_WINDOW_GOOD: 0.22,
+      echoDelaySec: 0.377, gain: 2.5 },
+    // ... 6 lagu lain: Hindia, Safe and Sound, Shut Up and Dance,
+    //     Yamko Rambe Yamko, inshallah, what does the fox say
+  ),
+  PINCH_PRESS: (0.31, 0.35, 0.36, 0.37), // Ambang tekan (Telunjuk, Tengah, Manis, Kelingking)
+  HIT_WINDOW_PERFECT: 0.12, HIT_WINDOW_GOOD: 0.22, INPUT_OFFSET: 0.08,
   FEVER_DURATION_SEC: 8, FEVER_MULTIPLIER: 2, FEVER_SHIELD_SEC: 0.75,
-  MASCOT_COMBO_THRESHOLD: 10,
-  LANE_COLORS: ["#ff4d6d", "#4dabf7", "#51cf66", "#b197fc"],
+  MASCOT_COMBO_THRESHOLD: 10, HOLD_RELEASE_GRACE_SEC: 0.09,
+  LANE_COLORS: ("#ff4d6d", "#4dabf7", "#51cf66", "#b197fc"),
 });
 \end{lstlisting}
 
+\newpage
 \subsection{Pelacakan Tangan dan Gestur (\texttt{js/tracking/})}
-Modul pelacakan menginisialisasi model tangan dengan fallback GPU/CPU, mencerminkan koordinat horizontal agar alami, lalu mengukur jarak cubitan ternormalisasi terhadap telapak dan memeriksa kondisi telapak terbuka:
+Modul pelacakan menyiapkan model tangan dengan pilihan GPU atau CPU, mencerminkan koordinat horizontal agar alami, lalu mengukur jarak cubitan yang disesuaikan dengan ukuran telapak dan memeriksa kondisi telapak terbuka:
 
 \begin{lstlisting}[language=JavaScript, caption={Pelacakan landmark, jarak cubitan relatif, dan deteksi telapak terbuka}]
-// handTracker.js: deteksi 21 titik dengan koordinat cermin (1 - p.x)
+// handTracker.js: deteksi 21 titik dengan koordinat cermin (1 - p.x) & worldLandmarks 3D
 const result = this.landmarker.detectForVideo(video, ts);
-const hand = result.landmarks?.[0];
-const world = result.worldLandmarks?.[0];
+const hand = result.landmarks?.(0);
+const world = result.worldLandmarks?.(0);
 
-// pinchDetector.js: normalisasi jarak cubitan ibu jari ke keempat jari lain
+// pinchDetector.js: bobot Z adaptif & normalisasi jarak bantalan distal terhadap ukuran telapak
 const frontal = palmFrontalRatio2D(lm, this.aspect);
-const palmImg = robustPalmSize3DNorm(lm, this.aspect, 0.14 + (1 - frontal) * 0.42);
-const dImg = [0, 1, 2, 3].map((i) => distThumbToFingerPadImg(lm, i, this.aspect, 0.2) / palmImg);
+const zWeightImg = 0.14 + (1 - frontal) * 0.42;
+const palmImg = robustPalmSize3DNorm(lm, this.aspect, zWeightImg);
+const dImg = (0, 1, 2, 3).map((i) => distThumbToFingerPadImg(lm, i, this.aspect, zWeightImg) / palmImg);
 
-// gestureDetector.js: keempat jari lurus + ibu jari menjauh
-const fingersStraight = FINGER_TIP_PIP.every(([tip, pip]) =>
-  dist2D(lm[tip], lm[LM.WRIST], this.aspect) > dist2D(lm[pip], lm[LM.WRIST], this.aspect) * 1.1);
+// gestureDetector.js: keempat jari lurus (prioritas 3D worldLandmarks) + ibu jari menjauh
+const fingersStraight = worldLm
+  ? FINGER_TIP_PIP.every(((tip, pip)) =>
+      dist3D(worldLm(tip), worldLm(LM.WRIST)) > dist3D(worldLm(pip), worldLm(LM.WRIST)) * 1.1)
+  : FINGER_TIP_PIP.every(((tip, pip)) =>
+      dist2D(lm(tip), lm(LM.WRIST), this.aspect) > dist2D(lm(pip), lm(LM.WRIST), this.aspect) * 1.1);
 const open = fingersStraight && Math.min(...distances) > 0.48;
 \end{lstlisting}
 
@@ -265,7 +279,8 @@ const open = fingersStraight && Math.min(...distances) > 0.48;
 getSongTime() {
   if (this._paused) return this._pausedSongTime;
   if (this.songStartCtxTime === null) return 0;
-  return this.ctx.currentTime - this.songStartCtxTime - (this.ctx.outputLatency || 0);
+  const latency = this.ctx.outputLatency || this.ctx.baseLatency || 0;
+  return this.ctx.currentTime - this.songStartCtxTime - latency;
 }
 setEcho(on) { this.echoWet.gain.setTargetAtTime(on ? 0.25 : 0, this.ctx.currentTime, 0.05); }
 
@@ -277,7 +292,7 @@ const isBeat = raw > this._longAvg * 1.35 && raw > 0.08 && nowMs - this._lastBea
 \end{lstlisting}
 
 \subsection{Permainan, Visual Filter, dan Efek Panggung (\texttt{js/filter/})}
-Modul \texttt{tileEngine.js} mengevaluasi ketepatan cubitan, progres \textit{hold note}, dan \textit{Fever + Shield}. Modul \texttt{overlayRenderer.js} dan \texttt{stage.js} menggambar lapisan kamera, \textit{Beat Pulse}, jalur, tuts, maskot kucing 360\textdegree{}, lampu sorot, serta 5 karakter kepala hewan secara bergiliran:
+Modul \texttt{tileEngine.js} mengevaluasi ketepatan cubitan, progres \textit{hold note}, dan \textit{Fever + Shield}. Modul \texttt{overlayRenderer.js} dan \texttt{stage.js} menggambar lapisan kamera, \textit{Beat Pulse}, jalur, tuts, maskot kucing 360\textdegree{}, lampu sorot, dan 5 kepala hewan secara bergantian:
 
 \begin{lstlisting}[language=JavaScript, caption={Evaluasi input, aktivasi Fever + Shield, dan efek panggung kepala hewan}]
 // tileEngine.js: penilaian not & aktivasi mode Fever + perisai 0,75 detik
@@ -289,11 +304,12 @@ activateFever(songTime) {
   if (this.state !== STATE.PLAYING || !this.feverReady || this.isFever(songTime)) return false;
   this.feverUntil = songTime + this.cfg.FEVER_DURATION_SEC;
   this.feverShieldUntil = songTime + (this.cfg.FEVER_SHIELD_SEC ?? 0.75);
+  this.feverGauge = 0;
   return true;
 }
 
 // stage.js: lampu sorot, banner combo, & 5 kepala hewan (rubah, kucing, katak, burung, kelinci)
-const MASCOT_KINDS = ["fox", "cat", "frog", "bird", "bunny"];
+const MASCOT_KINDS = ("fox", "cat", "frog", "bird", "bunny");
 if (combo > 0 && combo % 10 === 0) this.spawnMascot(this.W * (0.15 + Math.random() * 0.7), this.H + 40, true);
 \end{lstlisting}
 
@@ -301,8 +317,9 @@ if (combo > 0 && combo % 10 === 0) this.spawnMascot(this.W * (0.15 + Math.random
 \texttt{main.js} menyatukan pembacaan kamera, gestur, logika permainan, dan render pada \texttt{requestAnimationFrame}, sementara \texttt{Recorder} menggabungkan aliran video kanvas dan audio untuk diunduh:
 
 \begin{lstlisting}[language=JavaScript, caption={Siklus utama permainan dan perekaman video bersuara}]
-// main.js: loop per frame
-if (frameClock.hasNewFrame()) {
+// main.js: loop per frame dengan pembatas interval deteksi adaptif
+const minDetectInterval = detectMsAvg < 13 ? 0 : Math.min(28, detectMsAvg * 1.6);
+if (now - lastDetectAt >= minDetectInterval && frameClock.hasNewFrame()) {
   landmarks = tracker.detect(video, now);
   pinchRes = pinch.update(landmarks, tracker.worldLandmarks);
   palm = palmDetector.update(landmarks, pinchRes.distances, now / 1000, tracker.worldLandmarks);
@@ -313,26 +330,35 @@ if (engine.state !== STATE.PAUSED) {
   for (const lane of pinchRes.events) onPinch(lane, songTime);
   for (const ev of engine.update(songTime, audio.duration, pinchRes.pressed, palm.open)) onEngineEvent(ev);
 }
-renderer.render({ video, landmarks, pinch: pinchRes, palm, engine, songTime, beat, fever, perf });
+const zoom = engine.state === STATE.PLAYING ? stage.cameraZoom(beat.energy) : 1;
+renderer.render({ video, landmarks, pinch: pinchRes, palm, engine, songTime, beat, fever, perf, zoom });
+if (engine.state === STATE.PLAYING || engine.state === STATE.COUNTDOWN) stage.draw(now / 1000, beat, fever);
 
-// recorder.js: gabungkan track video canvas + audio BGM menjadi .webm/.mp4
-const stream = new MediaStream([...this.canvas.captureStream(this.fps).getVideoTracks(), ...this.audioStream.getAudioTracks()]);
+// recorder.js: gabungkan track video canvas + audio BGM menjadi .webm/.mp4 (chunk 1 detik)
+this._videoStream = this.canvas.captureStream(this.fps);
+const stream = new MediaStream((
+  ...this._videoStream.getVideoTracks(), ...this.audioStream.getAudioTracks(),
+));
 this._mr = new MediaRecorder(stream, { mimeType: this.mimeType || undefined, videoBitsPerSecond: 4_000_000 });
+this._mr.start(1000);
 \end{lstlisting}
 
 \subsection{Struktur Folder Proyek}
 \begin{lstlisting}[numbers=none, xleftmargin=4pt, framexleftmargin=4pt, caption={Susunan berkas utama proyek Pinch the Beat}]
 Tubes-Sistem-Teknologi-Multimedia/
+  .github/workflows/            # Otomatisasi publikasi GitHub Pages
   README.md, LICENSE            # Dokumentasi proyek, lisensi lagu, & lisensi MIT
   pinch-the-beat/
     index.html, play.html       # Halaman beranda panduan 5 jari & arena filter kamera
+    package.json, README.md     # Skrip npm start (http-server) & panduan teknis modul
     css/                        # style.css (beranda parallax) & play.css (arena 60 FPS)
     js/
       config.js, parallax.js, main.js
       tracking/                 # camera.js, handTracker.js, geometry.js, pinchDetector.js, gestureDetector.js
       audio/                    # audioEngine.js, beatAnalyzer.js, synth.js
       filter/                   # tileEngine.js, effects.js, mascot.js, stage.js, overlayRenderer.js
-      recorder/ & utils/        # recorder.js, perfMonitor.js
+      recorder/                 # recorder.js (perekaman MediaRecorder .webm/.mp4)
+      utils/                    # perfMonitor.js (pencatatan FPS & latensi sesi)
     assets/                     # audio/ (7 lagu .wav), beatmaps/ (song1-song7.json), images/
     tools/                      # tap-to-record.html & tapToRecord.js (alat pembuat beatmap)
 \end{lstlisting}
@@ -340,7 +366,7 @@ Tubes-Sistem-Teknologi-Multimedia/
 % ============================================================================
 \section{Hasil}
 % ============================================================================
-Filter \textit{Pinch the Beat} berhasil dijalankan langsung di browser untuk memainkan 7 lagu pilihan menggunakan cubitan 4 jari dan telapak terbuka secara \textit{real-time}. Gambar~\ref{fig:hasil} menampilkan rangkaian antarmuka dan interaksi utama di dalam arena filter.
+Filter \textit{Pinch the Beat} berhasil dijalankan di browser untuk memainkan 7 lagu pilihan menggunakan cubitan 4 jari dan telapak terbuka secara \textit{real-time}. Gambar~\ref{fig:hasil} menampilkan tampilan dan cara bermain di dalam arena filter.
 
 \begin{figure}[H]
   \centering
@@ -356,14 +382,35 @@ Filter \textit{Pinch the Beat} berhasil dijalankan langsung di browser untuk mem
   \caption{Tampilan utama dan mekanisme bermain pada filter \textit{Pinch the Beat}}\label{fig:hasil}
 \end{figure}
 
-Pada pengujian langsung (Gambar~\ref{fig:hasil}a--f), lobi arena menampilkan 7 kartu lagu beserta rekor terbaik, lalu saat bermain kerangka jari berwarna, tuts tekan maupun \textit{hold note} berprogres, serta efek \textit{Beat Pulse} berjalan sinkron dengan musik. Saat \textit{combo} mencapai 10$\times$, warna jalur berpendar pelangi dan sepasang maskot kucing berjoget 360\textdegree{} mengikuti BPM; ketika \textit{gauge Fever} penuh dan telapak dibuka, \textbf{FEVER! SHIELD ON!} aktif ($\times 2$ skor, \textit{echo}, dan perisai 0,75 detik) sementara kepala hewan penyemangat melompat dari bawah layar. Di akhir lagu, layar hasil menampilkan skor, \textit{Grade}, akurasi, dan metrik kinerja nyata dengan rata-rata \textbf{48,7 FPS}, latensi rata-rata \textbf{52~ms}, dan latensi cubitan \textbf{49~ms}.
+Pada pengujian langsung (Gambar~\ref{fig:hasil}a--f), lobi arena menampilkan 7 kartu lagu beserta rekor terbaik tersimpan (mulai 30.527 \textit{Grade} B hingga 38.866 \textit{Grade} A pada uji awal, dan rekor 46.919 pada lagu \textit{inshallah}). Saat permainan berlangsung, kerangka 21 titik tangan dengan sorotan warna 5 ujung jari, tuts tekan maupun \textit{hold note} berprogres, serta \textit{Beat Pulse} berjalan sesuai dengan musik. Ketika \textit{combo} mencapai 10$\times$, warna jalur berpendar pelangi dan sepasang maskot kucing berjoget 360\textdegree{} mengikuti BPM. Selain itu, 5 kepala hewan melompat setiap mencapai tingkat \textit{combo} (10/25/50) dan kelipatan 10 \textit{combo} (Gambar~\ref{fig:hasil}d--e). Saat \textit{gauge Fever} penuh dan telapak dibuka, \textbf{FEVER! SHIELD ON!} aktif ($\times 2$ skor, \textit{echo}, dan perisai 0,75 detik) tanpa memutus \textit{combo}. Di akhir sesi pengujian lagu bertempo cepat \textit{inshallah} (126~BPM, Gambar~\ref{fig:hasil}f), layar hasil mencatat skor \textbf{45.921} (\textbf{\textit{Grade} A}, akurasi \textbf{82,0\%}, \textit{max combo} \textbf{62}; \texttt{PERFECT} 91, \texttt{GOOD} 36, \texttt{MISS} 6) dengan kinerja \textbf{25,1~FPS} rata-rata (\textit{FPS min} p5 \textbf{15,0~FPS}), latensi rata-rata \textbf{68~ms} (p95 \textbf{85~ms}), dan latensi cubitan \textbf{66~ms}.
 
-Kendala utama yang ditemukan selama pengujian adalah sensitivitas pelacakan terhadap ruangan gelap, cahaya latar (\textit{backlight}) yang terlalu terang, serta kelenturan jari manis/kelingking pengguna pada lagu bertempo cepat. Karena itu, disarankan bermain dengan pencahayaan merata pada jarak 40--80~cm serta memanfaatkan tombol \texttt{[} / \texttt{]} bila perlu menyesuaikan \textit{offset}.
+Kendala utama selama pengujian adalah pelacakan tangan yang mudah terganggu di ruangan gelap atau saat cahaya dari belakang (\textit{backlight}) terlalu kuat. Kendala lainnya adalah, penurunan laju \textit{frame} (15--34~FPS pada Gambar~\ref{fig:hasil}b--f) ketika banyak partikel muncul bersamaan dengan proses deteksi tangan di perangkat uji, serta jari manis dan kelingking yang sulit digerakkan pada lagu bertempo cepat (124--128~BPM). Meski FPS turun di kisaran 25~FPS, pemain tetap mampu meraih \textit{Grade} A karena penilaian mengikuti jam audio dan penyesuaian \texttt{INPUT\_OFFSET}. Pengguna tetap disarankan bermain dengan pencahayaan depan merata pada jarak 40--80~cm serta memanfaatkan tombol kurung siku kiri atau kanan bila ketukan terasa terlalu cepat atau lambat.
 
 % ============================================================================
-\section{Kesimpulan}
+\section{Kesimpulan dan Saran}
 % ============================================================================
-Proyek \textit{Pinch the Beat} berhasil mewujudkan filter kamera game ritme 4 jalur tanpa sentuhan langsung di browser menggunakan \textit{MediaPipe Hand Landmarker}, \textit{Web Audio API}, \textit{HTML5 Canvas 2D}, dan \textit{MediaRecorder API}. Sistem mampu mengenali cubitan 4 jari dan telapak terbuka secara responsif untuk 7 lagu, dilengkapi \textit{Beat Pulse}, maskot kucing 360\textdegree{}, 5 kepala hewan penyemangat, \textit{Fever $\times 2$ + Shield On}, serta perekaman video bersuara. Ke depan, sistem berpotensi dikembangkan ke mode dua tangan dan kalibrasi sensitivitas jari otomatis.
+
+\subsection{Kesimpulan}
+Berdasarkan perancangan, implementasi, dan pengujian yang dilakukan, dapat disimpulkan beberapa hal berikut:
+\begin{enumerate}[topsep=2pt, itemsep=1pt]
+  \item \textbf{Pembuatan Filter Game Ritme Tanpa Sentuhan}: Proyek \textit{Pinch the Beat} berhasil dibuat sebagai filter kamera game ritme 4 jalur yang berjalan 100\% di perangkat pengguna (HTML5 Canvas 2D, ES Modules, dan Web Storage API) tanpa mengunggah video ke server. Filter ini mendukung 7 lagu pilihan dengan kontrol jeda, volume, kalibrasi \textit{offset}, serta perekaman video bersuara (\texttt{.webm}/\texttt{.mp4}).
+  \item \textbf{Deteksi Gestur dengan 19 dari 21 Landmark}: Deteksi dengan \textit{MediaPipe Hand Landmarker} tidak hanya memakai titik ujung jari (\texttt{4, 8, 12, 16, 20}). Sistem menggunakan 19 titik sendi (\texttt{0} dan \texttt{3--20}) untuk menghitung jarak antarbantalan ujung jari (\textit{pad-to-pad}), penyesuaian ukuran telapak terhadap jarak dan kemiringan kamera, gabungan koordinat 3D \texttt{worldLandmarks}, kelengkungan (\textit{curl}) jari, \textit{closest-finger lock}, serta \textit{hysteresis} adaptif. Cara ini dapat membedakan cubitan 4 jari dan telapak terbuka dengan baik. Hasil pengujiannya adalah \textbf{91 \texttt{PERFECT}, 36 \texttt{GOOD}, hanya 6 \texttt{MISS}} (akurasi \textbf{82,0\%}, \textit{max combo} \textbf{62}) pada lagu 126~BPM dengan latensi cubitan rata-rata \textbf{66~ms}.
+  \item \textbf{Sinkronisasi Audio dan Visual Saat FPS Turun}: Pengujian sesi penuh pada lagu \textit{inshallah} mencatat rata-rata \textbf{25,1~FPS} (\textit{FPS min} p5 \textbf{15,0~FPS}) dengan latensi rata-rata \textbf{68~ms} (p95 \textbf{85~ms}) saat model deteksi berjalan bersamaan dengan banyak efek visual. Meskipun laju \textit{frame} tidak selalu mencapai 60~FPS, jadwal tuts dan penilaian tetap mengikuti jam audio \texttt{AudioContext.currentTime} (disesuaikan dengan \texttt{outputLatency}/\texttt{baseLatency} serta \texttt{INPUT\_OFFSET} 80~ms) dengan jeda antardeteksi yang menyesuaikan kondisi (\texttt{minDetectInterval}), sehingga tuts tidak bergeser dari irama (\textit{audio-visual drift}) dan pemain tetap meraih \textbf{\textit{Grade} A}.
+  \item \textbf{Efek Visual, Suara, dan Kendala Bermain}: Efek visual dan suara (\textit{Beat Pulse}, \textit{zoom} kamera, maskot kucing \textit{pseudo-3D} 360\textdegree{} pada 10$\times$ \textit{combo}, 5 kepala hewan, dan \textit{Fever $\times 2$ + Shield On} 0,75 detik) membuat permainan lebih seru. Perisai juga menjaga \textit{combo} saat pemain membuka telapak tangan. Walaupun \textit{Grade} A dapat dicapai (45.921 poin pada sesi uji dengan rekor tertinggi 46.919 poin), kinerja dan akurasi masih dipengaruhi oleh pencahayaan redup/\textit{backlight}, jari yang saling menutupi pada satu kamera, beban CPU/GPU perangkat, serta jari manis dan kelingking yang sulit digerakkan sendiri pada tempo cepat (124--128~BPM).
+\end{enumerate}
+
+\subsection{Saran Pengembangan}
+Untuk pengembangan berikutnya, disarankan beberapa perbaikan berikut:
+\begin{enumerate}[topsep=2pt, itemsep=1pt]
+  \item \textbf{Kalibrasi Ambang Cubitan Otomatis per Pengguna}: Menambahkan tahapan kalibrasi singkat 3--5 detik sebelum bermain untuk mengukur jarak cubitan tiap jari pengguna (khususnya jari manis dan kelingking). Hasilnya dapat menggantikan ambang tetap \texttt{PINCH\_PRESS} dan mengurangi \textit{miss} akibat perbedaan bentuk tangan.
+  \item \textbf{Dukungan Mode Dua Tangan (\texttt{numHands: 2})}: Memperluas konfigurasi \textit{Hand Landmarker} agar pemain dapat memilih mode dua tangan (misalnya 2 jari per tangan) pada lagu bertempo cepat, sehingga jari manis dan kelingking tidak terlalu terbebani. Pola \textit{beatmap} dengan beberapa tuts sekaligus juga lebih nyaman dimainkan.
+  \item \textbf{Pemindahan Proses Deteksi ke Web Worker \& Pengaturan Kualitas Otomatis}: Menjalankan deteksi \textit{MediaPipe} pada \textit{Web Worker} dengan \texttt{OffscreenCanvas} serta menyediakan penyesuaian otomatis jumlah partikel saat FPS turun di bawah 30~FPS, agar FPS minimum (p5) tetap stabil mendekati 60~FPS pada perangkat berspesifikasi menengah ke bawah.
+  \item \textbf{Peringatan Pencahayaan \& Pengujian di Berbagai Perangkat}: Menambahkan peringatan kualitas pencahayaan/kontras kamera sebelum lagu dimulai, serta melakukan pengujian di berbagai perangkat (\textit{desktop}, laptop, ponsel) dan browser (Chrome, Edge, Firefox, Safari) untuk memeriksa dukungan kodek \texttt{MediaRecorder} dan latensi audio.
+\end{enumerate}
+
+% -------------------- LAMPIRAN --------------------------------------------
+\section*{Lampiran}
+Video demonstrasi Pinch the Beat: \url{https://youtu.be/KA0XNpBVXcA}
 
 % ============================================================================
 % REFERENCES

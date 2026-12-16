@@ -26,7 +26,6 @@ const MAX_MISSING_FRAMES = 2;
  * @property {number[] | null} distances d_norm tiap jari, null jika tangan tidak terdeteksi.
  * @property {number[] | null} [curls] Kelengkungan (0..1) tiap jari untuk diagnostik debug.
  * @property {boolean[]} [suppressed] Status jari tertahan oleh closest-finger lock.
- * @property {number} [pending] Jalur tertunda (-1 karena trigger langsung di frame pertama).
  * @property {"3D"|"2D+Z"|"none"} [mode] Sumber geometri 3D yang aktif.
  */
 
@@ -57,8 +56,6 @@ export class PinchDetector {
     /** @type {"3D"|"2D+Z"|"none"} */
     this._lastMode = "none";
     this._missingFrames = 0;
-    this._pendingLane = -1;
-    this._pendingFrames = 0;
   }
 
   /** Kembalikan semua jari ke kondisi lepas (mis. saat tangan hilang cukup lama). */
@@ -73,8 +70,6 @@ export class PinchDetector {
     this._lastCurls = null;
     this._lastMode = "none";
     this._missingFrames = 0;
-    this._pendingLane = -1;
-    this._pendingFrames = 0;
   }
 
   /**
@@ -86,8 +81,6 @@ export class PinchDetector {
   update(lm, worldLm = null) {
     if (!lm) {
       this._missingFrames++;
-      this._pendingLane = -1;
-      this._pendingFrames = 0;
       if (this._missingFrames > MAX_MISSING_FRAMES) {
         this.reset();
         return {
@@ -96,7 +89,6 @@ export class PinchDetector {
           distances: null,
           curls: null,
           suppressed: [false, false, false, false],
-          pending: -1,
           mode: "none",
         };
       }
@@ -107,7 +99,6 @@ export class PinchDetector {
         distances: this._lastDistances ? [...this._lastDistances] : null,
         curls: this._lastCurls ? [...this._lastCurls] : null,
         suppressed: [...this.suppressed],
-        pending: -1,
         mode: this._lastMode,
       };
     }
@@ -125,7 +116,6 @@ export class PinchDetector {
         distances: this._lastDistances ? [...this._lastDistances] : null,
         curls: this._lastCurls ? [...this._lastCurls] : null,
         suppressed: [...this.suppressed],
-        pending: -1,
         mode: this._lastMode,
       };
     }
@@ -170,8 +160,6 @@ export class PinchDetector {
         0.05 * curls[i] -
         0.14 * Math.min(0.18, closing[i]),
     );
-    this._pendingLane = -1;
-    this._pendingFrames = 0;
 
     // 3) Hysteresis adaptif responsif untuk jari yang sedang ditekan.
     for (let i = 0; i < 4; i++) {
@@ -294,7 +282,6 @@ export class PinchDetector {
       distances: d,
       curls,
       suppressed: [...this.suppressed],
-      pending: this._pendingLane,
       mode,
     };
   }

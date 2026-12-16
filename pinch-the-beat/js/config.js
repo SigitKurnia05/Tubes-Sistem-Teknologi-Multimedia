@@ -119,7 +119,7 @@ export const CONFIG = Object.freeze({
   FEVER_SHIELD_SEC: 0.75,
   /** Toleransi jeda lepas singkat (detik) saat menahan hold note agar jitter 1–2 frame kamera tidak memutus hold. */
   HOLD_RELEASE_GRACE_SEC: 0.09,
-  /** Jumlah combo berturut-turut tanpa miss untuk membuka efek spesial Maskot + warna semangat (Hype). */
+  /** Combo berturut-turut tanpa miss yang memunculkan maskot dan mode Hype. */
   MASCOT_COMBO_THRESHOLD: 10,
 
   // ---------- Sinkronisasi (dikalibrasi saat integrasi) ----------

@@ -1,16 +1,12 @@
 :root {
   --bg-void: #000000;
-  --bg-deep: #06060d;
-  --bg-panel: rgba(14, 14, 26, 0.78);
   --text-main: #f6f7fb;
   --text-muted: rgba(236, 238, 248, 0.72);
-  --amber: #ff922b;
   --gold: #ffd43b;
   --rose: #ff4d6d;
   --blue: #4dabf7;
   --green: #51cf66;
   --violet: #b197fc;
-  --border-glass: rgba(255, 255, 255, 0.12);
 }
 
 * { box-sizing: border-box; }

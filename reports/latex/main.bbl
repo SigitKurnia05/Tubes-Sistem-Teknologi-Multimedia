@@ -37,14 +37,17 @@ P.~Adenot and H.~Choi, ``{Web Audio API},'' World Wide Web Consortium (W3C),
 \BIBentrySTDinterwordspacing
 
 \bibitem{google2024handlandmarker}
+\BIBentryALTinterwordspacing
 {Google AI for Developers}, ``{MediaPipe Hand Landmarker} guide for web ({Tasks
-  Vision}),''
-  \url{https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js},
-  2024.
+  Vision}),'' 2024. [Online]. Available:
+  \url{https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js}
+\BIBentrySTDinterwordspacing
 
 \bibitem{w3c2024mediarecorder}
+\BIBentryALTinterwordspacing
 M.~Casas-Sanchez and J.-I. Bruaroey, ``{MediaStream Recording} ({MediaRecorder
-  API}),'' W3C Working Draft,
-  \url{https://www.w3.org/TR/mediastream-recording/}, 2024.
+  API}),'' W3C Working Draft, 2024. [Online]. Available:
+  \url{https://www.w3.org/TR/mediastream-recording/}
+\BIBentrySTDinterwordspacing
 
 \end{thebibliography}

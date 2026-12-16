@@ -1,6 +1,6 @@
 /**
- * @file Suara sintetis cadangan, dipakai bila file BGM belum ada di assets/audio.
- * Dengan ini app tetap bisa diuji end-to-end sebelum aset final siap.
+ * @file Suara sintetis cadangan, dipakai bila file BGM gagal dimuat dari assets/audio.
+ * Dengan ini permainan tetap bisa jalan walau file lagu tidak tersedia.
  * PIC: Anggota 3.
  */
 

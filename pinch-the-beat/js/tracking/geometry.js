@@ -34,12 +34,6 @@ export const LANE_FINGER_TIPS = [LM.INDEX_TIP, LM.MIDDLE_TIP, LM.RING_TIP, LM.PI
 /** Sendi DIP (ujung ruas distal) jari untuk jalur 1..4 (indeks array 0..3). */
 export const LANE_FINGER_DIPS = [LM.INDEX_DIP, LM.MIDDLE_DIP, LM.RING_DIP, LM.PINKY_DIP];
 
-/** Sendi PIP jari untuk jalur 1..4 (indeks array 0..3). */
-export const LANE_FINGER_PIPS = [LM.INDEX_PIP, LM.MIDDLE_PIP, LM.RING_PIP, LM.PINKY_PIP];
-
-/** Pangkal (sendi MCP) jari untuk jalur 1..4 (indeks array 0..3). */
-export const LANE_FINGER_MCPS = [LM.INDEX_MCP, LM.MIDDLE_MCP, LM.RING_MCP, LM.PINKY_MCP];
-
 /** Proporsi ruas distal ibu jari (TIP -> IP) yang dipakai sebagai permukaan kontak pad-to-pad. */
 export const THUMB_PAD_RATIO = 0.45;
 
@@ -85,17 +79,6 @@ export function dist2D(a, b, aspect) {
 }
 
 /**
- * Ukuran telapak tangan = jarak pergelangan (0) ke pangkal jari tengah (9).
- * Dipakai sebagai pembagi agar jarak pinch tidak bergantung jauh-dekatnya tangan dari kamera.
- * @param {Array<{x:number,y:number}>} lm 21 landmark.
- * @param {number} aspect
- * @returns {number}
- */
-export function palmSize(lm, aspect) {
-  return dist2D(lm[LM.WRIST], lm[LM.MIDDLE_MCP], aspect);
-}
-
-/**
  * Jarak Euclid 3D isotropik antara dua landmark (dipakai untuk MediaPipe `worldLandmarks` dalam meter).
  * @param {{x:number,y:number,z?:number}} a
  * @param {{x:number,y:number,z?:number}} b
@@ -115,26 +98,6 @@ export function dist3D(a, b) {
  */
 export function dist3DNorm(a, b, aspect, zWeight = 0.75) {
   return Math.hypot((a.x - b.x) * aspect, a.y - b.y, ((a.z ?? 0) - (b.z ?? 0)) * aspect * zWeight);
-}
-
-/**
- * Ukuran telapak tangan 3D pada koordinat metrik (`worldLandmarks`).
- * @param {Array<{x:number,y:number,z?:number}>} wlm 21 world landmark.
- * @returns {number}
- */
-export function palmSize3D(wlm) {
-  return dist3D(wlm[LM.WRIST], wlm[LM.MIDDLE_MCP]);
-}
-
-/**
- * Ukuran telapak tangan 3D ternormalisasi pada frame gambar (tahan kemiringan tangan ke kamera).
- * @param {Array<{x:number,y:number,z?:number}>} lm 21 landmark.
- * @param {number} aspect
- * @param {number} [zWeight=0.75]
- * @returns {number}
- */
-export function palmSize3DNorm(lm, aspect, zWeight = 0.75) {
-  return dist3DNorm(lm[LM.WRIST], lm[LM.MIDDLE_MCP], aspect, zWeight);
 }
 
 /**
@@ -321,53 +284,6 @@ export function distThumbToFingerPadImg(
     z: f0.z + (fDip.z - f0.z) * fingerRatio,
   };
   return distSegmentToSegment3D(t0, t1, f0, f1);
-}
-
-/**
- * Jarak 3D terpendek dari titik `p` (ujung ibu jari) ke segmen bantalan distal jari (`tip` ke `padRatio` menuju `dip`).
- * Saat jari tidak menjepit (DIP lebih jauh dari ibu jari), `t` ter-clamp ke 0 sehingga hasilnya persis `dist3D(p, tip)`.
- * Saat jari tengah/manis menjepit pad-to-pad (sedikit melewati ujung), proyeksi ke segmen menangkap kontak sebenarnya.
- * @param {{x:number,y:number,z?:number}} p
- * @param {{x:number,y:number,z?:number}} tip
- * @param {{x:number,y:number,z?:number}} dip
- * @param {number} [padRatio=0.35]
- * @returns {number}
- */
-export function distPointToDistalPad3D(p, tip, dip, padRatio = 0.35) {
-  const ax = tip.x, ay = tip.y, az = tip.z ?? 0;
-  const abx = (dip.x - ax) * padRatio;
-  const aby = (dip.y - ay) * padRatio;
-  const abz = ((dip.z ?? 0) - az) * padRatio;
-  const ab2 = abx * abx + aby * aby + abz * abz;
-  const pz = p.z ?? 0;
-  const t = ab2 > 1e-9
-    ? Math.max(0, Math.min(1, ((p.x - ax) * abx + (p.y - ay) * aby + (pz - az) * abz) / ab2))
-    : 0;
-  return Math.hypot(p.x - (ax + t * abx), p.y - (ay + t * aby), pz - (az + t * abz));
-}
-
-/**
- * Versi ternormalisasi frame kamera dari `distPointToDistalPad3D` dengan koreksi aspect ratio dan bobot z.
- * @param {{x:number,y:number,z?:number}} p
- * @param {{x:number,y:number,z?:number}} tip
- * @param {{x:number,y:number,z?:number}} dip
- * @param {number} aspect
- * @param {number} [zWeight=0.55]
- * @param {number} [padRatio=0.35]
- * @returns {number}
- */
-export function distPointToDistalPad3DNorm(p, tip, dip, aspect, zWeight = 0.55, padRatio = 0.35) {
-  const zScale = aspect * zWeight;
-  const px = p.x * aspect, py = p.y, pz = (p.z ?? 0) * zScale;
-  const ax = tip.x * aspect, ay = tip.y, az = (tip.z ?? 0) * zScale;
-  const abx = (dip.x * aspect - ax) * padRatio;
-  const aby = (dip.y - ay) * padRatio;
-  const abz = ((dip.z ?? 0) * zScale - az) * padRatio;
-  const ab2 = abx * abx + aby * aby + abz * abz;
-  const t = ab2 > 1e-9
-    ? Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby + (pz - az) * abz) / ab2))
-    : 0;
-  return Math.hypot(px - (ax + t * abx), py - (ay + t * aby), pz - (az + t * abz));
 }
 
 /**

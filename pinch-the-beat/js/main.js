@@ -2,11 +2,11 @@
  * @file Entry point: inisialisasi semua modul dan main loop.
  *
  * Pipeline per frame:
- *   kamera -> MediaPipe 21 landmark -> PinchDetector (d_norm + hysteresis + lock)
+ *   kamera -> MediaPipe 21 landmark -> PinchDetector (d_norm pad-to-pad + hysteresis + lock)
  *          -> PalmGestureDetector (open palm)
- *   AudioEngine.getSongTime() -> TileEngine (hit-window, skor, auto-miss, Fever)
+ *   AudioEngine.getSongTime() -> TileEngine (hit-window, hold, skor, auto-miss, Fever)
  *   AnalyserNode -> BeatAnalyzer (energi + onset)
- *   -> EffectSystem + OverlayRenderer (canvas) -> Recorder (canvas + audio)
+ *   -> EffectSystem + OverlayRenderer + Stage (canvas) -> Recorder (canvas + audio)
  */
 import { CONFIG } from "./config.js";
 import { FrameClock, openCamera } from "./tracking/camera.js";
@@ -367,7 +367,7 @@ function run({ audio, tracker, notes, initialSong }) {
     }
     lastTiming = { dtMs: Math.round((res.dt ?? 0) * 1000), atMs: performance.now() };
     const fever = engine.isFever(songTime);
-    // EFEK GESTUR "Pinch Spark": ledakan di bantalan hit dan di ujung jari.
+    // Pinch Spark: partikel di bantalan hit dan di ujung jari yang menjepit.
     const sparkColor = fever ? `hsl(${Math.random() * 360} 95% 65%)` : cfg.LANE_COLORS[lane];
     effects.burst(pad.x, pad.y, sparkColor, fever ? 48 : 28);
     const tip = landmarks?.[LANE_FINGER_TIPS[lane]];
@@ -377,7 +377,7 @@ function run({ audio, tracker, notes, initialSong }) {
     // Lapisan panggung: lampu sorot, simfoni partikel, dan tingkat combo.
     stage.onHit(lane, engine.combo, fever, pad);
 
-    // EFEK REWARD 10× COMBO TANPA MISS: sambut kemunculan maskot & warna semangat!
+    // Combo ke-10 tanpa miss: maskot muncul, beri popup dan kilatan di semua jalur.
     if (engine.combo === cfg.MASCOT_COMBO_THRESHOLD) {
       effects.popup(canvas.width / 2, canvas.height * 0.36, `${cfg.MASCOT_COMBO_THRESHOLD}× COMBO! PARTY!`, "#ffd43b");
       effects.burst(canvas.width * 0.11, canvas.height * 0.42, "#ffd43b", 28);

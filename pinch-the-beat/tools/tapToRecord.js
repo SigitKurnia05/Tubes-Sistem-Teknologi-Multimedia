@@ -1,6 +1,6 @@
 /**
  * @file Alat bantu membuat beatmap: putar lagu, rekam waktu ketukan tombol 1–4,
- * lalu ekspor ke JSON `{ title, notes: [{time, lane}] }`.
+ * lalu ekspor ke JSON `{ title, notes: [{time, lane, duration?}] }`.
  * PIC: Anggota 3.
  *
  * Waktu ketukan diambil dari jam AudioContext (bukan Date/setTimeout) dan dikoreksi
