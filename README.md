@@ -36,12 +36,12 @@
 
 | Gestur | Landmark | Jalur | Warna | Fungsi |
 | --- | --- | --- | --- | --- |
-| Ibu jari (titik acuan) | `4` (`THUMB_TIP`) | — | Kuning `#ffd43b` | Dipertemukan dengan jari lain untuk menjepit |
+| Ibu jari (titik acuan) | `4` (`THUMB_TIP`) | - | Kuning `#ffd43b` | Dipertemukan dengan jari lain untuk menjepit |
 | Ibu jari + telunjuk | `4` + `8` | 1 | Merah muda `#ff4d6d` | Tekan / tahan tuts jalur 1 |
 | Ibu jari + jari tengah | `4` + `12` | 2 | Biru `#4dabf7` | Tekan / tahan tuts jalur 2 |
 | Ibu jari + jari manis | `4` + `16` | 3 | Hijau `#51cf66` | Tekan / tahan tuts jalur 3 |
 | Ibu jari + kelingking | `4` + `20` | 4 | Ungu `#b197fc` | Tekan / tahan tuts jalur 4 |
-| Telapak terbuka ✋ | 4 jari lurus, tahan `0,2` dtk | — | Emas | Mulai lagu, aktifkan Fever + Shield, atau main lagi |
+| Telapak terbuka ✋ | 4 jari lurus, tahan `0,2` dtk | - | Emas | Mulai lagu, aktifkan Fever + Shield, atau main lagi |
 
 Deteksi jepitan tidak hanya membandingkan dua titik ujung jari. `pinchDetector.js` memakai **19 dari 21 landmark** (indeks `0` dan `3–20`):
 - jarak antarbantalan jari (*pad-to-pad*) dari segmen ibu jari `4→3` ke segmen ujung jari `TIP→DIP` (`7, 11, 15, 19`);
@@ -284,7 +284,7 @@ Kode sumber dan beatmap buatan tim dilisensikan **MIT** (lihat [LICENSE](LICENSE
 | Sumber | Pembuat | Lisensi | Dipakai untuk |
 | --- | --- | --- | --- |
 | MediaPipe Tasks Vision `0.10.14` + model `hand_landmarker.task` | Google | Apache 2.0 | Deteksi 21 landmark tangan, dimuat dari CDN jsDelivr & Google Storage |
-| Web Audio API, MediaRecorder, `getUserMedia`, Canvas 2D, `localStorage` | Standar W3C/WHATWG (bawaan browser) | — | Audio, rekaman, kamera, render, penyimpanan lokal |
+| Web Audio API, MediaRecorder, `getUserMedia`, Canvas 2D, `localStorage` | Standar W3C/WHATWG (bawaan browser) | - | Audio, rekaman, kamera, render, penyimpanan lokal |
 | Google Fonts: Plus Jakarta Sans | Tokotype | SIL OFL 1.1 | Teks antarmuka |
 | Google Fonts: Space Grotesk | Florian Karsten | SIL OFL 1.1 | Judul dan label |
 | `http-server` (lewat `npm start`) | http-party | MIT | Server lokal saat pengembangan |
