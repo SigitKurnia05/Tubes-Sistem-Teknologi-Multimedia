@@ -1,15 +1,20 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pinch the Beat — Touchless 4-Lane Rhythm Filter</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff6b35'/%3E%3Cstop offset='0.5' stop-color='%23ff4d6d'/%3E%3Cstop offset='1' stop-color='%239775fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0b18'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M26 42V21l20-4v21' fill='none' stroke='url(%23g)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='43' r='6' fill='%23ffd43b'/%3E%3Ccircle cx='41' cy='39' r='6' fill='%23b197fc'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff6b35'/%3E%3Cstop offset='0.5' stop-color='%23ff4d6d'/%3E%3Cstop offset='1' stop-color='%239775fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0b18'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M26 42V21l20-4v21' fill='none' stroke='url(%23g)' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='21' cy='43' r='6' fill='%23ffd43b'/%3E%3Ccircle cx='41' cy='39' r='6' fill='%23b197fc'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body>
   <!-- Navigasi melayang -->
   <header id="topNav" class="top-nav">
@@ -22,7 +27,10 @@
         <a href="#howto">Cara Bermain</a>
         <a href="#songs">Daftar Lagu</a>
         <a href="play.html" class="nav-cta">
-          <svg class="btn-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+          <svg class="btn-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" />
+          </svg>
           <span>Main Sekarang</span>
         </a>
       </nav>
@@ -42,10 +50,12 @@
 
     <!-- Lapisan parallax melodi simetris di kiri & kanan poros tengah -->
     <div class="parallax-stage" aria-hidden="true">
-      <div class="melody-layer melody-wave-hero" data-parallax data-speed-y="-0.22" data-speed-x="0.11" data-mouse="22" data-rot="-5" data-rot-speed="-0.01">
+      <div class="melody-layer melody-wave-hero" data-parallax data-speed-y="-0.22" data-speed-x="0.11" data-mouse="22"
+        data-rot="-5" data-rot-speed="-0.01">
         <img src="assets/images/melody-wave.png" alt="" class="idle-float-slow" />
       </div>
-      <div class="melody-layer melody-clef-right" data-parallax data-speed-y="-0.3" data-speed-x="-0.11" data-mouse="-24" data-rot="8" data-rot-speed="0.014">
+      <div class="melody-layer melody-clef-right" data-parallax data-speed-y="-0.3" data-speed-x="-0.11"
+        data-mouse="-24" data-rot="8" data-rot-speed="0.014">
         <img src="assets/images/melody-clef.png" alt="" class="idle-float-med" />
       </div>
     </div>
@@ -60,15 +70,23 @@
       </span>
       <h1 class="hero-title">Pinch the Beat</h1>
       <p class="hero-subtitle">
-        Mainkan tuts musik tanpa menyentuh layar. Cukup jepit jarimu di depan kamera dan biarkan setiap irama menyala secara <em>real-time</em>.
+        Mainkan tuts musik tanpa menyentuh layar. Cukup jepit jarimu di depan kamera dan biarkan setiap irama menyala
+        secara <em>real-time</em>.
       </p>
       <div class="hero-actions">
         <a href="play.html" class="btn-primary">
-          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" />
+          </svg>
           <span>Mulai Bermain</span>
         </a>
         <a href="#howto" class="btn-ghost">
-          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>
+          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="m19 12-7 7-7-7" />
+          </svg>
           <span>Pelajari 5 Jari</span>
         </a>
       </div>
@@ -85,10 +103,12 @@
     <div class="hscroll-sticky">
       <!-- Aksen melodi halus di latar gelap galeri -->
       <div class="howto-bg-melody" aria-hidden="true">
-        <div class="melody-layer melody-wave-gallery" data-parallax data-speed-y="-0.08" data-speed-x="-0.14" data-mouse="14" data-rot="4" data-rot-speed="0.004">
+        <div class="melody-layer melody-wave-gallery" data-parallax data-speed-y="-0.08" data-speed-x="-0.14"
+          data-mouse="14" data-rot="4" data-rot-speed="0.004">
           <img src="assets/images/melody-wave.png" alt="" />
         </div>
-        <div class="melody-layer melody-clef-gallery" data-parallax data-speed-y="-0.15" data-speed-x="0.06" data-mouse="-18" data-rot="-12" data-rot-speed="0.008">
+        <div class="melody-layer melody-clef-gallery" data-parallax data-speed-y="-0.15" data-speed-x="0.06"
+          data-mouse="-18" data-rot="-12" data-rot-speed="0.008">
           <img src="assets/images/melody-clef.png" alt="" />
         </div>
       </div>
@@ -97,7 +117,8 @@
         <span class="section-eyebrow">Cara Memainkan · 5 Jari Interaktif</span>
         <h2>Kuasai 5 Jari, Mainkan Iramanya</h2>
         <p>
-          Kamera membaca 21 titik tanganmu secara instan. Pertemukan ibu jari dengan keempat jari lainnya untuk menekan tuts di tiap jalur, lalu buka kelima jari untuk memulai lagu dan mengaktifkan Fever ×2.
+          Kamera membaca 21 titik tanganmu secara instan. Pertemukan ibu jari dengan keempat jari lainnya untuk menekan
+          tuts di tiap jalur, lalu buka kelima jari untuk memulai lagu dan mengaktifkan Fever ×2.
         </p>
       </header>
 
@@ -106,72 +127,84 @@
           <!-- Kartu 1: Ibu Jari -->
           <article class="guide-card" style="--accent: #ffd43b;">
             <div class="guide-media">
-              <img src="assets/images/guide-thumb.jpg" alt="Ilustrasi 3D Ibu Jari bercahaya emas sebagai titik pemicu" loading="lazy" />
+              <img src="assets/images/guide-thumb.jpg" alt="Ilustrasi 3D Ibu Jari bercahaya emas sebagai titik pemicu"
+                loading="lazy" />
             </div>
             <span class="guide-badge"><i aria-hidden="true"></i>Anchor · LM 4</span>
             <div class="guide-caption">
               <h3>Ibu Jari</h3>
-              <p>Titik kontak utama. Pertemukan ujung ibu jari dengan jari jalur 1–4 untuk memicu ketukan atau menahan tuts panjang.</p>
+              <p>Titik kontak utama. Pertemukan ujung ibu jari dengan jari jalur 1–4 untuk memicu ketukan atau menahan
+                tuts panjang.</p>
             </div>
           </article>
 
           <!-- Kartu 2: Jari Telunjuk -->
           <article class="guide-card" style="--accent: #ff4d6d;">
             <div class="guide-media">
-              <img src="assets/images/guide-index.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Telunjuk untuk Jalur 1" loading="lazy" />
+              <img src="assets/images/guide-index.jpg"
+                alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Telunjuk untuk Jalur 1" loading="lazy" />
             </div>
             <span class="guide-badge"><i aria-hidden="true"></i>Jalur 1 · LM 8</span>
             <div class="guide-caption">
               <h3>Jari Telunjuk</h3>
-              <p>Jepit Ibu Jari + Telunjuk untuk menekan tuts Jalur 1 tepat di garis hit dan memicu percikan neon merah muda.</p>
+              <p>Jepit Ibu Jari + Telunjuk untuk menekan tuts Jalur 1 tepat di garis hit dan memicu percikan neon merah
+                muda.</p>
             </div>
           </article>
 
           <!-- Kartu 3: Jari Tengah -->
           <article class="guide-card" style="--accent: #4dabf7;">
             <div class="guide-media">
-              <img src="assets/images/guide-middle.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Tengah untuk Jalur 2" loading="lazy" />
+              <img src="assets/images/guide-middle.jpg"
+                alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Tengah untuk Jalur 2" loading="lazy" />
             </div>
             <span class="guide-badge"><i aria-hidden="true"></i>Jalur 2 · LM 12</span>
             <div class="guide-caption">
               <h3>Jari Tengah</h3>
-              <p>Jepit Ibu Jari + Jari Tengah untuk menekan tuts Jalur 2; tahan jepitan pada not panjang agar bonus skor aktif.</p>
+              <p>Jepit Ibu Jari + Jari Tengah untuk menekan tuts Jalur 2; tahan jepitan pada not panjang agar bonus skor
+                aktif.</p>
             </div>
           </article>
 
           <!-- Kartu 4: Jari Manis -->
           <article class="guide-card" style="--accent: #51cf66;">
             <div class="guide-media">
-              <img src="assets/images/guide-ring.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Manis untuk Jalur 3" loading="lazy" />
+              <img src="assets/images/guide-ring.jpg"
+                alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Manis untuk Jalur 3" loading="lazy" />
             </div>
             <span class="guide-badge"><i aria-hidden="true"></i>Jalur 3 · LM 16</span>
             <div class="guide-caption">
               <h3>Jari Manis</h3>
-              <p>Jepit Ibu Jari + Jari Manis untuk Jalur 3. Sistem <em>closest-finger lock</em> menjaga akurasi agar jari lain tidak ikut terpencet.</p>
+              <p>Jepit Ibu Jari + Jari Manis untuk Jalur 3. Sistem <em>closest-finger lock</em> menjaga akurasi agar
+                jari lain tidak ikut terpencet.</p>
             </div>
           </article>
 
           <!-- Kartu 5: Jari Kelingking -->
           <article class="guide-card" style="--accent: #b197fc;">
             <div class="guide-media">
-              <img src="assets/images/guide-pinky.jpg" alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Kelingking untuk Jalur 4" loading="lazy" />
+              <img src="assets/images/guide-pinky.jpg"
+                alt="Ilustrasi 3D gestur jepit Ibu Jari dan Jari Kelingking untuk Jalur 4" loading="lazy" />
             </div>
             <span class="guide-badge"><i aria-hidden="true"></i>Jalur 4 · LM 20</span>
             <div class="guide-caption">
               <h3>Jari Kelingking</h3>
-              <p>Jepit Ibu Jari + Kelingking untuk Jalur 4 dengan ambang batas khusus agar tetap nyaman dijangkau dan responsif.</p>
+              <p>Jepit Ibu Jari + Kelingking untuk Jalur 4 dengan ambang batas khusus agar tetap nyaman dijangkau dan
+                responsif.</p>
             </div>
           </article>
 
           <!-- Kartu 6: Telapak Terbuka (5 Jari) -->
           <article class="guide-card guide-card-fever" style="--accent: #ffd43b;">
             <div class="guide-media">
-              <img src="assets/images/guide-palm.jpg" alt="Ilustrasi 3D 5 jari terbuka dengan aura emas untuk Mulai dan Fever Mode" loading="lazy" />
+              <img src="assets/images/guide-palm.jpg"
+                alt="Ilustrasi 3D 5 jari terbuka dengan aura emas untuk Mulai dan Fever Mode" loading="lazy" />
             </div>
             <span class="guide-badge"><i aria-hidden="true"></i>5 Jari · Mulai &amp; Fever ×2</span>
             <div class="guide-caption">
               <h3>Telapak Terbuka</h3>
-              <p>Buka kelima jari selama 0,2 detik untuk memulai lagu, main lagi, atau aktifkan <strong>Fever Mode ×2 + Shield</strong> saat gauge penuh!</p>
+              <p>Buka kelima jari selama 0,2 detik untuk memulai lagu, main lagi, atau aktifkan <strong>Fever Mode ×2 +
+                  Shield</strong> saat gauge penuh!</p>
             </div>
           </article>
         </div>
@@ -185,13 +218,15 @@
         </div>
         <div class="guide-nav-btns">
           <button id="guidePrev" class="icon-btn" type="button" aria-label="Kartu sebelumnya">
-            <svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 12H5" />
               <path d="m12 19-7-7 7-7" />
             </svg>
           </button>
           <button id="guideNext" class="icon-btn" type="button" aria-label="Kartu berikutnya">
-            <svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg class="btn-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
@@ -204,10 +239,12 @@
   <!-- SECTION 3: DAFTAR LAGU & TAUTAN KE ARENA FILTER 60 FPS -->
   <section id="songs" class="songs-section" aria-label="Pilih lagu dan mulai filter">
     <div class="play-bg-melody" aria-hidden="true">
-      <div class="melody-layer melody-clef-play-l" data-parallax data-speed-y="-0.14" data-speed-x="0.05" data-mouse="12" data-rot="-18" data-rot-speed="-0.008">
+      <div class="melody-layer melody-clef-play-l" data-parallax data-speed-y="-0.14" data-speed-x="0.05"
+        data-mouse="12" data-rot="-18" data-rot-speed="-0.008">
         <img src="assets/images/melody-clef.png" alt="" />
       </div>
-      <div class="melody-layer melody-wave-play-r" data-parallax data-speed-y="-0.1" data-speed-x="-0.08" data-mouse="-12" data-rot="8" data-rot-speed="0.006">
+      <div class="melody-layer melody-wave-play-r" data-parallax data-speed-y="-0.1" data-speed-x="-0.08"
+        data-mouse="-12" data-rot="8" data-rot-speed="0.006">
         <img src="assets/images/melody-wave.png" alt="" />
       </div>
     </div>
@@ -217,7 +254,8 @@
         <span class="section-eyebrow">Panggung Terpisah · Target 60 FPS</span>
         <h2>Pilih Lagu &amp; Masuk ke Arena</h2>
         <p>
-          Filter kamera dijalankan di halaman arena terpisah agar bebas beban efek parallax dan tetap mulus hingga 60 FPS. Pilih lagu di bawah untuk langsung membuka panggung.
+          Filter kamera dijalankan di halaman arena terpisah agar bebas beban efek parallax dan tetap mulus hingga 60
+          FPS. Pilih lagu di bawah untuk langsung membuka panggung.
         </p>
       </header>
 
@@ -225,7 +263,10 @@
 
       <div class="songs-cta" data-reveal>
         <a href="play.html" class="btn-primary">
-          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" /></svg>
+          <svg class="btn-ico" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M6 4.75a1.25 1.25 0 0 1 1.9-1.07l11.5 7.25a1.25 1.25 0 0 1 0 2.14l-11.5 7.25A1.25 1.25 0 0 1 6 19.25V4.75Z" />
+          </svg>
           <span>Buka Filter &amp; Mulai Main</span>
         </a>
       </div>
@@ -233,9 +274,13 @@
   </section>
 
   <footer class="site-footer">
-    <p><strong>Pinch the Beat</strong> · Filter Interaktif Sistem Teknologi Multimedia · Diproses 100% di Browser Anda</p>
+    <p><strong>Pinch the Beat</strong> · Filter Interaktif Sistem Teknologi Multimedia <br /> Sigit Kunia Hartawan |
+      Bayu
+      Brigas Novaldi | Muhammad Romadhon Santoso | IF ITERA 23
+    </p>
   </footer>
 
   <script type="module" src="js/parallax.js"></script>
 </body>
+
 </html>
